@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'features/auth/presentation/viewmodels/auth_cubit.dart';
 import 'injection/injection.dart';
 import 'router/app_router.dart';
@@ -107,25 +108,23 @@ ThemeData _buildTheme() {
   return ThemeData(
     useMaterial3: true,
     colorScheme: colorScheme,
-    fontFamily: 'Inter',
 
     // ── AppBar ────────────────────────────────────────────────────────────────
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: KColors.primary,
       foregroundColor: Colors.white,
       elevation: 0,
       scrolledUnderElevation: 2,
       centerTitle: false,
-      titleTextStyle: TextStyle(
-        fontFamily: 'Inter',
+      titleTextStyle: GoogleFonts.inter(
         fontSize: 18,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.3,
         color: Colors.white,
       ),
-      iconTheme: IconThemeData(color: Colors.white),
-      actionsIconTheme: IconThemeData(color: Colors.white),
-      systemOverlayStyle: SystemUiOverlayStyle(
+      iconTheme: const IconThemeData(color: Colors.white),
+      actionsIconTheme: const IconThemeData(color: Colors.white),
+      systemOverlayStyle: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: Brightness.light,
       ),
@@ -142,11 +141,10 @@ ThemeData _buildTheme() {
         return const IconThemeData(color: KColors.textHint, size: 24);
       }),
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
-        const base = TextStyle(fontFamily: 'Inter', fontSize: 12);
         if (states.contains(WidgetState.selected)) {
-          return base.copyWith(fontWeight: FontWeight.w700, color: KColors.primary);
+          return GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: KColors.primary);
         }
-        return base.copyWith(fontWeight: FontWeight.w500, color: KColors.textHint);
+        return GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w500, color: KColors.textHint);
       }),
       elevation: 8,
       shadowColor: Colors.black12,
@@ -171,7 +169,7 @@ ThemeData _buildTheme() {
         foregroundColor: Colors.white,
         minimumSize: const Size(88, 48),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: 0.2),
+        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: 0.2),
         elevation: 0,
       ).copyWith(
         overlayColor: WidgetStateProperty.all(Colors.white24),
@@ -185,7 +183,7 @@ ThemeData _buildTheme() {
         side: const BorderSide(color: KColors.primary, width: 1.5),
         minimumSize: const Size(88, 48),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
     ),
 
@@ -194,7 +192,7 @@ ThemeData _buildTheme() {
       style: TextButton.styleFrom(
         foregroundColor: KColors.primary,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
     ),
 
@@ -206,7 +204,7 @@ ThemeData _buildTheme() {
         minimumSize: const Size(88, 48),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         elevation: 0,
-        textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
     ),
 
@@ -242,8 +240,8 @@ ThemeData _buildTheme() {
         borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: KColors.error, width: 2),
       ),
-      labelStyle: const TextStyle(fontFamily: 'Inter', color: KColors.textSecondary, fontWeight: FontWeight.w500),
-      hintStyle: const TextStyle(fontFamily: 'Inter', color: KColors.textHint),
+      labelStyle: const TextStyle(color: KColors.textSecondary, fontWeight: FontWeight.w500),
+      hintStyle: const TextStyle(color: KColors.textHint),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
     ),
 
@@ -251,7 +249,7 @@ ThemeData _buildTheme() {
     chipTheme: ChipThemeData(
       backgroundColor: KColors.surfaceVar,
       selectedColor: KColors.primaryLight,
-      labelStyle: const TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w500),
+      labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
     ),
@@ -259,7 +257,7 @@ ThemeData _buildTheme() {
     // ── Snack bar ─────────────────────────────────────────────────────────────
     snackBarTheme: SnackBarThemeData(
       backgroundColor: const Color(0xFF1E293B),
-      contentTextStyle: const TextStyle(fontFamily: 'Inter', color: Colors.white, fontSize: 14),
+      contentTextStyle: const TextStyle(color: Colors.white, fontSize: 14),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       behavior: SnackBarBehavior.floating,
       elevation: 8,
@@ -270,7 +268,7 @@ ThemeData _buildTheme() {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       elevation: 24,
       titleTextStyle: const TextStyle(
-        fontFamily: 'Inter', fontSize: 18, fontWeight: FontWeight.w700, color: KColors.textPrimary,
+        fontSize: 18, fontWeight: FontWeight.w700, color: KColors.textPrimary,
       ),
     ),
 
@@ -288,21 +286,21 @@ ThemeData _buildTheme() {
     ),
 
     // ── Text ──────────────────────────────────────────────────────────────────
-    textTheme: const TextTheme(
-      displayLarge:  TextStyle(fontFamily: 'Inter', fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: KColors.textPrimary),
-      displayMedium: TextStyle(fontFamily: 'Inter', fontSize: 26, fontWeight: FontWeight.w700, letterSpacing: -0.3, color: KColors.textPrimary),
-      headlineLarge: TextStyle(fontFamily: 'Inter', fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.2, color: KColors.textPrimary),
-      headlineMedium:TextStyle(fontFamily: 'Inter', fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: -0.1, color: KColors.textPrimary),
-      titleLarge:    TextStyle(fontFamily: 'Inter', fontSize: 16, fontWeight: FontWeight.w700, color: KColors.textPrimary),
-      titleMedium:   TextStyle(fontFamily: 'Inter', fontSize: 15, fontWeight: FontWeight.w600, color: KColors.textPrimary),
-      titleSmall:    TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w600, color: KColors.textPrimary),
-      bodyLarge:     TextStyle(fontFamily: 'Inter', fontSize: 15, fontWeight: FontWeight.w400, color: KColors.textPrimary),
-      bodyMedium:    TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w400, color: KColors.textSecondary),
-      bodySmall:     TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w400, color: KColors.textSecondary),
-      labelLarge:    TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w600, color: KColors.textPrimary),
-      labelMedium:   TextStyle(fontFamily: 'Inter', fontSize: 12, fontWeight: FontWeight.w500, color: KColors.textSecondary),
-      labelSmall:    TextStyle(fontFamily: 'Inter', fontSize: 11, fontWeight: FontWeight.w500, color: KColors.textHint, letterSpacing: 0.2),
-    ),
+    textTheme: GoogleFonts.interTextTheme(const TextTheme(
+      displayLarge:  TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: KColors.textPrimary),
+      displayMedium: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, letterSpacing: -0.3, color: KColors.textPrimary),
+      headlineLarge: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.2, color: KColors.textPrimary),
+      headlineMedium:TextStyle(fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: -0.1, color: KColors.textPrimary),
+      titleLarge:    TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: KColors.textPrimary),
+      titleMedium:   TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: KColors.textPrimary),
+      titleSmall:    TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: KColors.textPrimary),
+      bodyLarge:     TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: KColors.textPrimary),
+      bodyMedium:    TextStyle(fontSize: 14, fontWeight: FontWeight.w400, color: KColors.textSecondary),
+      bodySmall:     TextStyle(fontSize: 13, fontWeight: FontWeight.w400, color: KColors.textSecondary),
+      labelLarge:    TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: KColors.textPrimary),
+      labelMedium:   TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: KColors.textSecondary),
+      labelSmall:    TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: KColors.textHint, letterSpacing: 0.2),
+    )),
 
     scaffoldBackgroundColor: KColors.background,
   );
