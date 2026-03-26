@@ -1,0 +1,153 @@
+import 'package:flutter/material.dart';
+import '../../domain/entities/demande.dart';
+import '../../domain/repositories/demande_repository.dart';
+import '../../../../injection/injection.dart';
+import '../widgets/statut_chip.dart';
+
+class MesDemandesPage extends StatefulWidget {
+  const MesDemandesPage({super.key});
+
+  @override
+  State<MesDemandesPage> createState() => _MesDemandesPageState();
+}
+
+class _MesDemandesPageState extends State<MesDemandesPage> {
+  late Future<List<Demande>> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = getIt<DemandeRepository>().getMesDemandes();
+  }
+
+  Future<void> _updateStatut(Demande d, StatutDemande statut) async {
+    try {
+      await getIt<DemandeRepository>().updateStatut(
+        demandeId: d.id,
+        statut: statut,
+      );
+      setState(() {
+        _future = getIt<DemandeRepository>().getMesDemandes();
+      });
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Erreur lors de la mise à jour'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Mes demandes')),
+      body: FutureBuilder<List<Demande>>(
+        future: _future,
+        builder: (context, snap) {
+          if (snap.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snap.hasError) {
+            return Center(child: Text('Erreur : ${snap.error}'));
+          }
+          final demandes = snap.data ?? [];
+          if (demandes.isEmpty) {
+            return const Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.inbox_outlined, size: 64, color: Colors.grey),
+                  SizedBox(height: 16),
+                  Text('Aucune demande pour le moment',
+                      style: TextStyle(color: Colors.grey)),
+                ],
+              ),
+            );
+          }
+          return RefreshIndicator(
+            onRefresh: () async {
+              setState(() {
+                _future = getIt<DemandeRepository>().getMesDemandes();
+              });
+            },
+            child: ListView.separated(
+              padding: const EdgeInsets.all(16),
+              itemCount: demandes.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              itemBuilder: (context, i) =>
+                  _DemandeCard(demande: demandes[i], onUpdateStatut: _updateStatut),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _DemandeCard extends StatelessWidget {
+  final Demande demande;
+  final void Function(Demande, StatutDemande) onUpdateStatut;
+
+  const _DemandeCard({required this.demande, required this.onUpdateStatut});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final statut = demande.statut;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(demande.titre,
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.bold)),
+                ),
+                StatutChip(statut: statut),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(demande.categorie.label,
+                style: TextStyle(color: theme.colorScheme.primary, fontSize: 13)),
+            if (demande.prestataireNom != null) ...[
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  const Icon(Icons.person_outline, size: 16, color: Colors.grey),
+                  const SizedBox(width: 4),
+                  Text(demande.prestataireNom!,
+                      style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                ],
+              ),
+            ],
+            if (demande.description != null) ...[
+              const SizedBox(height: 8),
+              Text(demande.description!,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13)),
+            ],
+            if (statut == StatutDemande.ouverte) ...[
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () => onUpdateStatut(demande, StatutDemande.annulee),
+                  icon: const Icon(Icons.cancel_outlined, size: 18),
+                  label: const Text('Annuler'),
+                  style: TextButton.styleFrom(foregroundColor: Colors.red),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,91 @@
+import 'dart:convert';
+import 'package:dio/dio.dart';
+import 'package:stomp_dart_client/stomp.dart';
+import 'package:stomp_dart_client/stomp_config.dart';
+import '../models/message_model.dart';
+
+class ChatRemoteDatasource {
+  final Dio _dio;
+  StompClient? _stompClient;
+
+  ChatRemoteDatasource(this._dio);
+
+  // ---- REST ----
+
+  Future<List<MessageModel>> getMessages(String conversationId, {int page = 0}) async {
+    final res = await _dio.get(
+      '/chat/conversations/$conversationId/messages',
+      queryParameters: {'page': page, 'size': 50},
+    );
+    return (res.data as List)
+        .map((e) => MessageModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<MessageModel> sendMessage({
+    required String conversationId,
+    required String contenu,
+  }) async {
+    final res = await _dio.post('/chat/messages', data: {
+      'conversationId': conversationId,
+      'contenu': contenu,
+    });
+    return MessageModel.fromJson(res.data as Map<String, dynamic>);
+  }
+
+  Future<Map<String, dynamic>> openConversation({
+    required String prestataireId,
+    String? demandeId,
+  }) async {
+    final params = <String, dynamic>{'prestataireId': prestataireId};
+    if (demandeId != null) params['demandeId'] = demandeId;
+
+    final res = await _dio.post(
+      '/chat/conversations',
+      queryParameters: params,
+    );
+    return res.data as Map<String, dynamic>;
+  }
+
+  Future<List<Map<String, dynamic>>> getConversations() async {
+    final res = await _dio.get('/chat/conversations');
+    return (res.data as List).cast<Map<String, dynamic>>();
+  }
+
+  // ---- WebSocket STOMP ----
+
+  void connectToConversation({
+    required String conversationId,
+    required String token,
+    required void Function(MessageModel) onMessage,
+    void Function()? onConnected,
+  }) {
+    _stompClient = StompClient(
+      config: StompConfig.SockJS(
+        url: 'http://192.168.1.14:8080/ws',
+        onConnect: (frame) {
+          onConnected?.call();
+          _stompClient!.subscribe(
+            destination: '/topic/conversation.$conversationId',
+            callback: (frame) {
+              if (frame.body == null) return;
+              final json = jsonDecode(frame.body!) as Map<String, dynamic>;
+              onMessage(MessageModel.fromJson(json));
+            },
+          );
+        },
+        stompConnectHeaders: {'Authorization': 'Bearer $token'},
+        webSocketConnectHeaders: {'Authorization': 'Bearer $token'},
+        onDisconnect: (_) {},
+        onStompError: (_) {},
+        onWebSocketError: (_) {},
+      ),
+    );
+    _stompClient!.activate();
+  }
+
+  void disconnect() {
+    _stompClient?.deactivate();
+    _stompClient = null;
+  }
+}

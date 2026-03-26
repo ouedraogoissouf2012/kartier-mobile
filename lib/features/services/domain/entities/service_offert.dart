@@ -1,0 +1,85 @@
+enum CategorieService {
+  plomberie,
+  electricite,
+  jardinage,
+  menage,
+  gardiennage,
+  coursParticuliers,
+  demenagement,
+  peinture,
+  informatique,
+  cuisine,
+  babySitting,
+  autre;
+
+  String get label => switch (this) {
+    CategorieService.plomberie => 'Plomberie',
+    CategorieService.electricite => 'Electricité',
+    CategorieService.jardinage => 'Jardinage',
+    CategorieService.menage => 'Ménage',
+    CategorieService.gardiennage => 'Gardiennage',
+    CategorieService.coursParticuliers => 'Cours particuliers',
+    CategorieService.demenagement => 'Déménagement',
+    CategorieService.peinture => 'Peinture',
+    CategorieService.informatique => 'Informatique',
+    CategorieService.cuisine => 'Cuisine',
+    CategorieService.babySitting => 'Baby-sitting',
+    CategorieService.autre => 'Autre',
+  };
+
+  String get apiValue => switch (this) {
+    CategorieService.coursParticuliers => 'COURS_PARTICULIERS',
+    CategorieService.babySitting => 'BABY_SITTING',
+    _ => name.toUpperCase(),
+  };
+
+  static CategorieService fromApi(String value) {
+    return CategorieService.values.firstWhere(
+      (c) => c.apiValue == value,
+      orElse: () => CategorieService.autre,
+    );
+  }
+}
+
+class ServiceOffert {
+  final String id;
+  final String prestataireId;
+  final String prestataireNom;
+  final String? prestatairePhotoUrl;
+  final double? prestataireLatitude;
+  final double? prestataireLongitude;
+  final CategorieService categorie;
+  final String titre;
+  final String? description;
+  final double? tarif;
+  final bool disponible;
+  final double? distanceKm;
+  final bool prestataireVerifie;
+
+  const ServiceOffert({
+    required this.id,
+    required this.prestataireId,
+    required this.prestataireNom,
+    this.prestatairePhotoUrl,
+    this.prestataireLatitude,
+    this.prestataireLongitude,
+    required this.categorie,
+    required this.titre,
+    this.description,
+    this.tarif,
+    required this.disponible,
+    this.distanceKm,
+    this.prestataireVerifie = false,
+  });
+
+  String get distanceLabel {
+    if (distanceKm == null) return '';
+    if (distanceKm! < 1) return '${(distanceKm! * 1000).round()} m';
+    return '${distanceKm!.toStringAsFixed(1)} km';
+  }
+
+  String get tarifLabel {
+    if (tarif == null) return 'Prix à discuter';
+    return '${tarif!.toStringAsFixed(0)} FCFA/h';
+  }
+}

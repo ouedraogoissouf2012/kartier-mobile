@@ -1,0 +1,82 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../../domain/entities/conversation.dart';
+import '../../domain/entities/message.dart';
+import '../../domain/repositories/chat_repository.dart';
+import '../datasources/chat_remote_datasource.dart';
+import '../models/message_model.dart';
+import '../../../../core/constants/app_constants.dart';
+
+class ChatRepositoryImpl implements ChatRepository {
+  final ChatRemoteDatasource _remote;
+  final FlutterSecureStorage _storage;
+
+  const ChatRepositoryImpl(this._remote, this._storage);
+
+  @override
+  Future<List<Conversation>> getConversations() async {
+    final data = await _remote.getConversations();
+    return data.map(_mapConversation).toList();
+  }
+
+  @override
+  Future<Conversation> openConversation({
+    required String prestataireId,
+    String? demandeId,
+  }) async {
+    final data = await _remote.openConversation(
+      prestataireId: prestataireId,
+      demandeId: demandeId,
+    );
+    return _mapConversation(data);
+  }
+
+  @override
+  Future<List<ChatMessage>> getMessages(String conversationId, {int page = 0}) async {
+    final models = await _remote.getMessages(conversationId, page: page);
+    return models.map((m) => m.toDomain()).toList();
+  }
+
+  @override
+  Future<ChatMessage> sendMessage({
+    required String conversationId,
+    required String contenu,
+  }) async {
+    final model = await _remote.sendMessage(
+      conversationId: conversationId,
+      contenu: contenu,
+    );
+    return model.toDomain();
+  }
+
+  @override
+  void connectRealtime({
+    required String conversationId,
+    required void Function(ChatMessage) onMessage,
+  }) async {
+    final token = await _storage.read(key: AppConstants.tokenKey) ?? '';
+    _remote.connectToConversation(
+      conversationId: conversationId,
+      token: token,
+      onMessage: (model) => onMessage(model.toDomain()),
+    );
+  }
+
+  @override
+  void disconnect() => _remote.disconnect();
+
+  Conversation _mapConversation(Map<String, dynamic> json) {
+    final dernierMsg = json['dernierMessage'];
+    return Conversation(
+      id: json['id'] as String,
+      clientId: json['clientId'] as String,
+      clientNom: json['clientNom'] as String? ?? '',
+      prestataireId: json['prestataireId'] as String,
+      prestataireNom: json['prestataireNom'] as String? ?? '',
+      demandeId: json['demandeId'] as String?,
+      dernierMessage: dernierMsg != null
+          ? MessageModel.fromJson(dernierMsg as Map<String, dynamic>).toDomain()
+          : null,
+      createdAt: DateTime.parse(json['createdAt'] as String),
+    );
+  }
+}
