@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../domain/entities/demande.dart';
+import 'package:kartier_mobile/main.dart'; // KColors
 
 class StatutChip extends StatelessWidget {
   final StatutDemande statut;
@@ -9,10 +10,10 @@ class StatutChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (color, bg) = switch (statut) {
-      StatutDemande.ouverte  => (Colors.blue, Colors.blue.shade50),
-      StatutDemande.enCours  => (Colors.orange, Colors.orange.shade50),
-      StatutDemande.terminee => (Colors.green, Colors.green.shade50),
-      StatutDemande.annulee  => (Colors.grey, Colors.grey.shade100),
+      StatutDemande.ouverte  => (KColors.statutOuverte,  KColors.statutOuverteBg),
+      StatutDemande.enCours  => (KColors.statutEnCours,  KColors.statutEnCoursBg),
+      StatutDemande.terminee => (KColors.statutTerminee, KColors.statutTermineeBg),
+      StatutDemande.annulee  => (KColors.statutAnnulee,  KColors.statutAnnuleeBg),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

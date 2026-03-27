@@ -3,6 +3,7 @@ import '../../domain/entities/demande.dart';
 import '../../domain/repositories/demande_repository.dart';
 import '../../../../injection/injection.dart';
 import '../widgets/statut_chip.dart';
+import 'package:kartier_mobile/main.dart'; // KColors
 
 class MesDemandesPage extends StatefulWidget {
   const MesDemandesPage({super.key});
@@ -32,7 +33,7 @@ class _MesDemandesPageState extends State<MesDemandesPage> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Erreur lors de la mise à jour'), backgroundColor: Colors.red),
+          const SnackBar(content: Text('Erreur lors de la mise à jour'), backgroundColor: KColors.error),
         );
       }
     }
@@ -53,14 +54,14 @@ class _MesDemandesPageState extends State<MesDemandesPage> {
           }
           final demandes = snap.data ?? [];
           if (demandes.isEmpty) {
-            return const Center(
+            return Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.inbox_outlined, size: 64, color: Colors.grey),
-                  SizedBox(height: 16),
+                  Icon(Icons.inbox_outlined, size: 64, color: KColors.textHint),
+                  const SizedBox(height: 16),
                   Text('Aucune demande pour le moment',
-                      style: TextStyle(color: Colors.grey)),
+                      style: TextStyle(color: KColors.textHint)),
                 ],
               ),
             );
@@ -119,10 +120,10 @@ class _DemandeCard extends StatelessWidget {
               const SizedBox(height: 4),
               Row(
                 children: [
-                  const Icon(Icons.person_outline, size: 16, color: Colors.grey),
+                  Icon(Icons.person_outline, size: 16, color: KColors.textHint),
                   const SizedBox(width: 4),
                   Text(demande.prestataireNom!,
-                      style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                      style: TextStyle(color: KColors.textSecondary, fontSize: 13)),
                 ],
               ),
             ],
@@ -141,7 +142,7 @@ class _DemandeCard extends StatelessWidget {
                   onPressed: () => onUpdateStatut(demande, StatutDemande.annulee),
                   icon: const Icon(Icons.cancel_outlined, size: 18),
                   label: const Text('Annuler'),
-                  style: TextButton.styleFrom(foregroundColor: Colors.red),
+                  style: TextButton.styleFrom(foregroundColor: KColors.error),
                 ),
               ),
             ],
