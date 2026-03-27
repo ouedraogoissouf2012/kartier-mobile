@@ -90,7 +90,7 @@ class _ChatPageState extends State<ChatPage> {
                   child: state.messages.isEmpty
                       ? const Center(
                           child: Text('Commencez la conversation',
-                              style: TextStyle(color: Colors.grey)))
+                              style: TextStyle(color: KColors.textHint)))
                       : ListView.builder(
                           controller: _scrollController,
                           padding: const EdgeInsets.symmetric(
