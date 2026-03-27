@@ -11,7 +11,6 @@ class KColors {
   static const primary         = Color(0xFFE07B39); // Terracotta
   static const primaryDark     = Color(0xFFC0622A); // Terracotta foncé
   static const primaryLight    = Color(0xFFF9D5BC); // Terracotta clair
-  static const primaryBg       = Color(0xFFFDF6EC); // Crème
   static const secondary       = Color(0xFFF4A851); // Ambre chaud
   static const secondaryDark   = Color(0xFFD97706); // Ambre foncé
   static const accent          = Color(0xFF7DA87B); // Vert sauge
@@ -20,6 +19,7 @@ class KColors {
   static const background      = Color(0xFFFDF6EC); // Crème
   static const surfaceVar      = Color(0xFFFFF3E0); // Crème légère
   static const border          = Color(0xFFE8D5C0); // Bordure chaleureuse
+  static const outlineVariant  = Color(0xFFF1E8DC); // Crème bordure variante
   static const textPrimary     = Color(0xFF1A0A00); // Brun très foncé
   static const textSecondary   = Color(0xFF6B4226); // Brun moyen
   static const textHint        = Color(0xFFB08060); // Brun clair
@@ -138,7 +138,7 @@ ThemeData buildTheme() {
     onSurface:               KColors.textPrimary,
     surfaceContainerHighest: KColors.surfaceVar,
     outline:                 KColors.border,
-    outlineVariant:          Color(0xFFF1E8DC),
+    outlineVariant:          KColors.outlineVariant,
   );
 
   return ThemeData(
@@ -169,7 +169,7 @@ ThemeData buildTheme() {
     // ── Navigation bar (bottom) ───────────────────────────────────────────────
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: Colors.white,
-      indicatorColor: KColors.primaryBg,
+      indicatorColor: KColors.background,
       iconTheme: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.selected)) {
           return const IconThemeData(color: KColors.primary, size: 24);
