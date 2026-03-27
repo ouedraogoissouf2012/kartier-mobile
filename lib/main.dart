@@ -6,30 +6,66 @@ import 'features/auth/presentation/viewmodels/auth_cubit.dart';
 import 'injection/injection.dart';
 import 'router/app_router.dart';
 
-// ── Palette de couleurs Kartier ───────────────────────────────────────────────
+// ── Palette Warm Community (Light — Direction 1) ──────────────────────────────
 class KColors {
-  static const primary       = Color(0xFF059669); // emerald-600
-  static const primaryDark   = Color(0xFF047857); // emerald-700
-  static const primaryLight  = Color(0xFFD1FAE5); // emerald-100
-  static const primaryBg     = Color(0xFFECFDF5); // emerald-50
-  static const accent        = Color(0xFFF59E0B); // amber-500
-  static const accentDark    = Color(0xFFD97706); // amber-600
-  static const surface       = Color(0xFFFFFFFF);
-  static const background    = Color(0xFFF4FDF9);
-  static const surfaceVar    = Color(0xFFF0FDF4);
-  static const border        = Color(0xFFE2E8F0);
-  static const textPrimary   = Color(0xFF0F172A); // slate-900
-  static const textSecondary = Color(0xFF475569); // slate-600
-  static const textHint      = Color(0xFF94A3B8); // slate-400
-  static const success       = Color(0xFF10B981);
-  static const warning       = Color(0xFFF59E0B);
-  static const error         = Color(0xFFEF4444);
-  static const info          = Color(0xFF3B82F6);
-  // Statuts demandes
-  static const statutOuverte  = Color(0xFF3B82F6);
-  static const statutEnCours  = Color(0xFF059669);
-  static const statutTerminee = Color(0xFF7C3AED);
-  static const statutAnnulee  = Color(0xFFEF4444);
+  static const primary         = Color(0xFFE07B39); // Terracotta
+  static const primaryDark     = Color(0xFFC0622A); // Terracotta foncé
+  static const primaryLight    = Color(0xFFF9D5BC); // Terracotta clair
+  static const primaryBg       = Color(0xFFFDF6EC); // Crème
+  static const secondary       = Color(0xFFF4A851); // Ambre chaud
+  static const secondaryDark   = Color(0xFFD97706); // Ambre foncé
+  static const accent          = Color(0xFF7DA87B); // Vert sauge
+  static const accentDark      = Color(0xFF5A8A58); // Vert sauge foncé
+  static const surface         = Color(0xFFFFFFFF);
+  static const background      = Color(0xFFFDF6EC); // Crème
+  static const surfaceVar      = Color(0xFFFFF3E0); // Crème légère
+  static const border          = Color(0xFFE8D5C0); // Bordure chaleureuse
+  static const textPrimary     = Color(0xFF1A0A00); // Brun très foncé
+  static const textSecondary   = Color(0xFF6B4226); // Brun moyen
+  static const textHint        = Color(0xFFB08060); // Brun clair
+  static const success         = Color(0xFF059669); // Vert succès
+  static const warning         = Color(0xFFF59E0B); // Ambre warning
+  static const error           = Color(0xFFEF4444); // Rouge erreur
+  static const info            = Color(0xFF3B82F6); // Bleu info
+  // Statuts demandes (stables cross-theme)
+  static const statutOuverte    = Color(0xFF3B82F6);
+  static const statutOuverteBg  = Color(0xFFEFF6FF);
+  static const statutEnCours    = Color(0xFFE07B39);
+  static const statutEnCoursBg  = Color(0xFFFFF3E0);
+  static const statutTerminee   = Color(0xFF059669);
+  static const statutTermineeBg = Color(0xFFF0FDF4);
+  static const statutAnnulee    = Color(0xFF94A3B8);
+  static const statutAnnuleeBg  = Color(0xFFF1F5F9);
+}
+
+// ── Palette Glassmorphism Dark (Dark — Direction 3) ───────────────────────────
+class KColorsDark {
+  static const primary         = Color(0xFF00D4FF); // Cyan électrique
+  static const primaryDark     = Color(0xFF00A8CC);
+  static const primaryLight    = Color(0xFF003D4D);
+  static const secondary       = Color(0xFF9B5CF6); // Violet
+  static const secondaryDark   = Color(0xFF7C3AED);
+  static const accent          = Color(0xFF7DA87B); // Vert sauge
+  static const surface         = Color(0xFF12121A);
+  static const background      = Color(0xFF0A0A0F);
+  static const surfaceVar      = Color(0xFF1A1A28);
+  static const glassOverlay    = Color(0x14FFFFFF);
+  static const border          = Color(0x1AFFFFFF);
+  static const textPrimary     = Color(0xFFF0F0FF);
+  static const textSecondary   = Color(0xFFB0B0CC);
+  static const textHint        = Color(0xFF606080);
+  static const success         = Color(0xFF10B981);
+  static const warning         = Color(0xFFF59E0B);
+  static const error           = Color(0xFFEF4444);
+  static const info            = Color(0xFF60A5FA);
+  static const statutOuverte    = Color(0xFF60A5FA);
+  static const statutOuverteBg  = Color(0xFF1A2540);
+  static const statutEnCours    = Color(0xFF00D4FF);
+  static const statutEnCoursBg  = Color(0xFF0A2030);
+  static const statutTerminee   = Color(0xFF10B981);
+  static const statutTermineeBg = Color(0xFF0A2018);
+  static const statutAnnulee    = Color(0xFF606080);
+  static const statutAnnuleeBg  = Color(0xFF18181E);
 }
 
 void main() async {
@@ -83,26 +119,26 @@ class _KartierAppState extends State<KartierApp> {
 
 ThemeData buildTheme() {
   const colorScheme = ColorScheme(
-    brightness:      Brightness.light,
-    primary:         KColors.primary,
-    onPrimary:       Colors.white,
-    primaryContainer: KColors.primaryLight,
-    onPrimaryContainer: KColors.primaryDark,
-    secondary:       KColors.accent,
-    onSecondary:     Colors.white,
-    secondaryContainer: Color(0xFFFEF3C7),
-    onSecondaryContainer: Color(0xFF92400E),
-    tertiary:        Color(0xFF3B82F6),
-    onTertiary:      Colors.white,
-    error:           KColors.error,
-    onError:         Colors.white,
-    errorContainer:  Color(0xFFFEE2E2),
-    onErrorContainer: Color(0xFFB91C1C),
-    surface:         KColors.surface,
-    onSurface:       KColors.textPrimary,
+    brightness:              Brightness.light,
+    primary:                 KColors.primary,
+    onPrimary:               Colors.white,
+    primaryContainer:        KColors.primaryLight,
+    onPrimaryContainer:      KColors.primaryDark,
+    secondary:               KColors.secondary,
+    onSecondary:             Colors.white,
+    secondaryContainer:      Color(0xFFFFF3C7),
+    onSecondaryContainer:    Color(0xFF92400E),
+    tertiary:                KColors.accent,
+    onTertiary:              Colors.white,
+    error:                   KColors.error,
+    onError:                 Colors.white,
+    errorContainer:          Color(0xFFFEE2E2),
+    onErrorContainer:        Color(0xFFB91C1C),
+    surface:                 KColors.surface,
+    onSurface:               KColors.textPrimary,
     surfaceContainerHighest: KColors.surfaceVar,
-    outline:         KColors.border,
-    outlineVariant:  Color(0xFFF1F5F9),
+    outline:                 KColors.border,
+    outlineVariant:          Color(0xFFF1E8DC),
   );
 
   return ThemeData(
