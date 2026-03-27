@@ -74,14 +74,14 @@ class _KartierAppState extends State<KartierApp> {
       child: MaterialApp.router(
         title: 'Kartier',
         debugShowCheckedModeBanner: false,
-        theme: _buildTheme(),
+        theme: buildTheme(),
         routerConfig: _appRouter.router,
       ),
     );
   }
 }
 
-ThemeData _buildTheme() {
+ThemeData buildTheme() {
   const colorScheme = ColorScheme(
     brightness:      Brightness.light,
     primary:         KColors.primary,
@@ -169,7 +169,7 @@ ThemeData _buildTheme() {
         foregroundColor: Colors.white,
         minimumSize: const Size(88, 48),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: 0.2),
+        textStyle: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: 0.2),
         elevation: 0,
       ).copyWith(
         overlayColor: WidgetStateProperty.all(Colors.white24),
@@ -183,7 +183,7 @@ ThemeData _buildTheme() {
         side: const BorderSide(color: KColors.primary, width: 1.5),
         minimumSize: const Size(88, 48),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        textStyle: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600),
       ),
     ),
 
@@ -192,7 +192,7 @@ ThemeData _buildTheme() {
       style: TextButton.styleFrom(
         foregroundColor: KColors.primary,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        textStyle: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600),
       ),
     ),
 
@@ -204,7 +204,7 @@ ThemeData _buildTheme() {
         minimumSize: const Size(88, 48),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         elevation: 0,
-        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        textStyle: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600),
       ),
     ),
 
@@ -240,8 +240,8 @@ ThemeData _buildTheme() {
         borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: KColors.error, width: 2),
       ),
-      labelStyle: const TextStyle(color: KColors.textSecondary, fontWeight: FontWeight.w500),
-      hintStyle: const TextStyle(color: KColors.textHint),
+      labelStyle: GoogleFonts.inter(color: KColors.textSecondary, fontWeight: FontWeight.w500),
+      hintStyle: GoogleFonts.inter(color: KColors.textHint),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
     ),
 
@@ -249,7 +249,7 @@ ThemeData _buildTheme() {
     chipTheme: ChipThemeData(
       backgroundColor: KColors.surfaceVar,
       selectedColor: KColors.primaryLight,
-      labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+      labelStyle: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
     ),
@@ -257,7 +257,7 @@ ThemeData _buildTheme() {
     // ── Snack bar ─────────────────────────────────────────────────────────────
     snackBarTheme: SnackBarThemeData(
       backgroundColor: const Color(0xFF1E293B),
-      contentTextStyle: const TextStyle(color: Colors.white, fontSize: 14),
+      contentTextStyle: GoogleFonts.inter(color: Colors.white, fontSize: 14),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       behavior: SnackBarBehavior.floating,
       elevation: 8,
@@ -267,9 +267,7 @@ ThemeData _buildTheme() {
     dialogTheme: DialogThemeData(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       elevation: 24,
-      titleTextStyle: const TextStyle(
-        fontSize: 18, fontWeight: FontWeight.w700, color: KColors.textPrimary,
-      ),
+      titleTextStyle: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w700, color: KColors.textPrimary),
     ),
 
     // ── Divider ───────────────────────────────────────────────────────────────
