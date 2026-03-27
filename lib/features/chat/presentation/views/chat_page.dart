@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kartier_mobile/main.dart'; // KColors
 import '../viewmodels/chat_cubit.dart';
 import '../widgets/message_bubble.dart';
 
@@ -64,7 +65,7 @@ class _ChatPageState extends State<ChatPage> {
           children: [
             Text(widget.interlocuteurNom,
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            Text('En ligne', style: TextStyle(fontSize: 12, color: Colors.green.shade400)),
+            Text('En ligne', style: TextStyle(fontSize: 12, color: KColors.success)),
           ],
         ),
       ),
