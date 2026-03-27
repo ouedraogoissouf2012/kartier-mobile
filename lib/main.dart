@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'core/theme/theme_cubit.dart';
 import 'features/auth/presentation/viewmodels/auth_cubit.dart';
 import 'injection/injection.dart';
 import 'router/app_router.dart';
@@ -70,12 +72,13 @@ class KColorsDark {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Style de la barre de statut
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.dark,
   ));
+  final prefs = await SharedPreferences.getInstance();
   await configureDependencies();
+  getIt.registerSingleton<ThemeCubit>(ThemeCubit(prefs));
   runApp(const KartierApp());
 }
 
@@ -88,30 +91,43 @@ class KartierApp extends StatefulWidget {
 
 class _KartierAppState extends State<KartierApp> {
   late final AuthCubit _authCubit;
+  late final ThemeCubit _themeCubit;
   late final AppRouter _appRouter;
 
   @override
   void initState() {
     super.initState();
     _authCubit = getIt<AuthCubit>()..restoreSession();
+    _themeCubit = getIt<ThemeCubit>();
     _appRouter = AppRouter(_authCubit);
   }
 
   @override
   void dispose() {
     _authCubit.close();
+    _themeCubit.close();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider.value(
-      value: _authCubit,
-      child: MaterialApp.router(
-        title: 'Kartier',
-        debugShowCheckedModeBanner: false,
-        theme: buildTheme(),
-        routerConfig: _appRouter.router,
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider.value(value: _authCubit),
+        BlocProvider.value(value: _themeCubit),
+      ],
+      child: BlocBuilder<ThemeCubit, ThemeMode>(
+        bloc: _themeCubit,
+        builder: (context, themeMode) {
+          return MaterialApp.router(
+            title: 'Kartier',
+            debugShowCheckedModeBanner: false,
+            theme: buildTheme(),
+            darkTheme: buildDarkTheme(),
+            themeMode: themeMode,
+            routerConfig: _appRouter.router,
+          );
+        },
       ),
     );
   }
@@ -337,5 +353,175 @@ ThemeData buildTheme() {
     )),
 
     scaffoldBackgroundColor: KColors.background,
+  );
+}
+
+ThemeData buildDarkTheme() {
+  const colorScheme = ColorScheme(
+    brightness:              Brightness.dark,
+    primary:                 KColorsDark.primary,
+    onPrimary:               KColorsDark.background,
+    primaryContainer:        KColorsDark.primaryLight,
+    onPrimaryContainer:      KColorsDark.primary,
+    secondary:               KColorsDark.secondary,
+    onSecondary:             Colors.white,
+    secondaryContainer:      Color(0xFF2D1B69),
+    onSecondaryContainer:    KColorsDark.secondary,
+    tertiary:                KColorsDark.accent,
+    onTertiary:              Colors.white,
+    error:                   KColorsDark.error,
+    onError:                 Colors.white,
+    errorContainer:          Color(0xFF400000),
+    onErrorContainer:        KColorsDark.error,
+    surface:                 KColorsDark.surface,
+    onSurface:               KColorsDark.textPrimary,
+    surfaceContainerHighest: KColorsDark.surfaceVar,
+    outline:                 KColorsDark.border,
+    outlineVariant:          KColorsDark.glassOverlay,
+  );
+
+  return ThemeData(
+    useMaterial3: true,
+    colorScheme: colorScheme,
+    scaffoldBackgroundColor: KColorsDark.background,
+
+    textTheme: GoogleFonts.interTextTheme(const TextTheme(
+      displayLarge:  TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: KColorsDark.textPrimary),
+      displayMedium: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, letterSpacing: -0.3, color: KColorsDark.textPrimary),
+      headlineLarge: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.2, color: KColorsDark.textPrimary),
+      headlineMedium:TextStyle(fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: -0.1, color: KColorsDark.textPrimary),
+      titleLarge:    TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: KColorsDark.textPrimary),
+      titleMedium:   TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: KColorsDark.textPrimary),
+      titleSmall:    TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: KColorsDark.textPrimary),
+      bodyLarge:     TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: KColorsDark.textPrimary),
+      bodyMedium:    TextStyle(fontSize: 14, fontWeight: FontWeight.w400, color: KColorsDark.textSecondary),
+      bodySmall:     TextStyle(fontSize: 13, fontWeight: FontWeight.w400, color: KColorsDark.textSecondary),
+      labelLarge:    TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: KColorsDark.textPrimary),
+      labelMedium:   TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: KColorsDark.textSecondary),
+      labelSmall:    TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: KColorsDark.textHint, letterSpacing: 0.2),
+    )),
+
+    appBarTheme: AppBarTheme(
+      backgroundColor: KColorsDark.surface,
+      foregroundColor: KColorsDark.textPrimary,
+      elevation: 0,
+      scrolledUnderElevation: 2,
+      centerTitle: false,
+      titleTextStyle: GoogleFonts.inter(
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.3,
+        color: KColorsDark.textPrimary,
+      ),
+      iconTheme: const IconThemeData(color: KColorsDark.textPrimary),
+      actionsIconTheme: const IconThemeData(color: KColorsDark.textPrimary),
+    ),
+
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: KColorsDark.surface,
+      indicatorColor: KColorsDark.primaryLight,
+      iconTheme: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.selected)) {
+          return const IconThemeData(color: KColorsDark.primary, size: 24);
+        }
+        return const IconThemeData(color: KColorsDark.textHint, size: 24);
+      }),
+      labelTextStyle: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.selected)) {
+          return GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: KColorsDark.primary);
+        }
+        return GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w500, color: KColorsDark.textHint);
+      }),
+      elevation: 8,
+      shadowColor: Colors.black45,
+      surfaceTintColor: Colors.transparent,
+    ),
+
+    cardTheme: CardThemeData(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: KColorsDark.border, width: 1),
+      ),
+      color: KColorsDark.surface,
+      margin: EdgeInsets.zero,
+    ),
+
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: KColorsDark.primary,
+        foregroundColor: KColorsDark.background,
+        minimumSize: const Size(88, 48),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        textStyle: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600),
+        elevation: 0,
+      ).copyWith(
+        overlayColor: WidgetStateProperty.all(Colors.white12),
+      ),
+    ),
+
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: KColorsDark.primary,
+        side: const BorderSide(color: KColorsDark.primary, width: 1.5),
+        minimumSize: const Size(88, 48),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        textStyle: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600),
+      ),
+    ),
+
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: KColorsDark.surfaceVar,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: KColorsDark.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: KColorsDark.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: KColorsDark.primary, width: 2),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: KColorsDark.error),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: KColorsDark.error, width: 2),
+      ),
+      labelStyle: GoogleFonts.inter(color: KColorsDark.textSecondary, fontWeight: FontWeight.w500),
+      hintStyle: GoogleFonts.inter(color: KColorsDark.textHint),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+    ),
+
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: KColorsDark.surfaceVar,
+      contentTextStyle: GoogleFonts.inter(color: KColorsDark.textPrimary, fontSize: 14),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      behavior: SnackBarBehavior.floating,
+      elevation: 8,
+    ),
+
+    chipTheme: ChipThemeData(
+      backgroundColor: KColorsDark.surfaceVar,
+      selectedColor: KColorsDark.primaryLight,
+      labelStyle: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
+    ),
+
+    dividerTheme: const DividerThemeData(color: KColorsDark.border, thickness: 1, space: 0),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(color: KColorsDark.primary),
+
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      backgroundColor: KColorsDark.primary,
+      foregroundColor: KColorsDark.background,
+      elevation: 4,
+      shape: StadiumBorder(),
+    ),
   );
 }
