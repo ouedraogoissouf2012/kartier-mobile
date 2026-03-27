@@ -514,6 +514,25 @@ ThemeData buildDarkTheme() {
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
     ),
 
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: KColorsDark.primary,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        textStyle: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600),
+      ),
+    ),
+
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: KColorsDark.primary,
+        foregroundColor: KColorsDark.background,
+        minimumSize: const Size(88, 48),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        elevation: 0,
+        textStyle: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600),
+      ),
+    ),
+
     dividerTheme: const DividerThemeData(color: KColorsDark.border, thickness: 1, space: 0),
     progressIndicatorTheme: const ProgressIndicatorThemeData(color: KColorsDark.primary),
 
