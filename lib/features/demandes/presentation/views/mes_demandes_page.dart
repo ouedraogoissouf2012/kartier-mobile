@@ -54,12 +54,12 @@ class _MesDemandesPageState extends State<MesDemandesPage> {
           }
           final demandes = snap.data ?? [];
           if (demandes.isEmpty) {
-            return Center(
+            return const Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(Icons.inbox_outlined, size: 64, color: KColors.textHint),
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16),
                   Text('Aucune demande pour le moment',
                       style: TextStyle(color: KColors.textHint)),
                 ],
@@ -120,10 +120,10 @@ class _DemandeCard extends StatelessWidget {
               const SizedBox(height: 4),
               Row(
                 children: [
-                  Icon(Icons.person_outline, size: 16, color: KColors.textHint),
+                  const Icon(Icons.person_outline, size: 16, color: KColors.textHint),
                   const SizedBox(width: 4),
                   Text(demande.prestataireNom!,
-                      style: TextStyle(color: KColors.textSecondary, fontSize: 13)),
+                      style: const TextStyle(color: KColors.textSecondary, fontSize: 13)),
                 ],
               ),
             ],

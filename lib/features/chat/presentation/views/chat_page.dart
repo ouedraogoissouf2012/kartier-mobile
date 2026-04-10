@@ -65,7 +65,7 @@ class _ChatPageState extends State<ChatPage> {
           children: [
             Text(widget.interlocuteurNom,
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            Text('En ligne', style: TextStyle(fontSize: 12, color: KColors.success)),
+            const Text('En ligne', style: TextStyle(fontSize: 12, color: KColors.success)),
           ],
         ),
       ),
