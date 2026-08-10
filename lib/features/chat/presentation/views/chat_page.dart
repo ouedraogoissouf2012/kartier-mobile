@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kartier_mobile/main.dart'; // KColors
 import '../viewmodels/chat_cubit.dart';
 import '../widgets/message_bubble.dart';
 
@@ -64,7 +65,7 @@ class _ChatPageState extends State<ChatPage> {
           children: [
             Text(widget.interlocuteurNom,
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            Text('En ligne', style: TextStyle(fontSize: 12, color: Colors.green.shade300)),
+            const Text('En ligne', style: TextStyle(fontSize: 12, color: KColors.success)),
           ],
         ),
       ),
@@ -89,7 +90,7 @@ class _ChatPageState extends State<ChatPage> {
                   child: state.messages.isEmpty
                       ? const Center(
                           child: Text('Commencez la conversation',
-                              style: TextStyle(color: Colors.grey)))
+                              style: TextStyle(color: KColors.textHint)))
                       : ListView.builder(
                           controller: _scrollController,
                           padding: const EdgeInsets.symmetric(
@@ -136,7 +137,7 @@ class _InputBar extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
-          boxShadow: [BoxShadow(blurRadius: 4, color: Colors.black.withOpacity(0.08))],
+          boxShadow: [BoxShadow(blurRadius: 4, color: Colors.black.withValues(alpha: 0.08))],
         ),
         child: Row(
           children: [

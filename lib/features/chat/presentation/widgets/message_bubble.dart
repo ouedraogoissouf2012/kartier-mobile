@@ -78,8 +78,8 @@ class MessageBubble extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 10,
                       color: isMine
-                          ? theme.colorScheme.onPrimary.withOpacity(0.7)
-                          : Colors.grey,
+                          ? theme.colorScheme.onPrimary.withValues(alpha: 0.7)
+                          : theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
