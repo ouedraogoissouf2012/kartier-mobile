@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:kartier_mobile/features/auth/domain/entities/demande_inscription.dart';
 import 'package:kartier_mobile/features/auth/domain/entities/user.dart';
 import 'package:kartier_mobile/features/auth/domain/repositories/auth_repository.dart';
 
@@ -33,9 +34,11 @@ class FakeAuthRepository implements AuthRepository {
   /// Si non nul, [login] attend ce signal avant de répondre (requête en cours).
   Completer<void>? connexionRetenue;
 
+  /// Si non nul, [register] attend ce signal avant de répondre (requête en cours).
+  Completer<void>? inscriptionRetenue;
+
   final List<({String email, String password})> connexions = [];
-  final List<({String nom, String email, String telephone, String password, UserRole role})>
-      inscriptions = [];
+  final List<DemandeInscription> inscriptions = [];
   int nbDeconnexions = 0;
   int nbLecturesUtilisateur = 0;
 
@@ -53,16 +56,9 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<({String token, User user})> register({
-    required String nom,
-    required String email,
-    required String telephone,
-    required String password,
-    required UserRole role,
-  }) async {
-    inscriptions.add(
-      (nom: nom, email: email, telephone: telephone, password: password, role: role),
-    );
+  Future<({String token, User user})> register(DemandeInscription demande) async {
+    inscriptions.add(demande);
+    if (inscriptionRetenue != null) await inscriptionRetenue!.future;
     final erreur = erreurRegister;
     if (erreur != null) throw erreur;
     jetonStocke = reponseServeur.token;

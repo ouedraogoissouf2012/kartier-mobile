@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import '../models/auth_response_model.dart';
-import '../../domain/entities/user.dart';
+import '../../domain/entities/demande_inscription.dart';
+import '../../domain/entities/role_inscription.dart';
 
 class AuthRemoteDatasource {
   final Dio _dio;
@@ -18,19 +19,15 @@ class AuthRemoteDatasource {
     return AuthResponseModel.fromJson(response.data as Map<String, dynamic>);
   }
 
-  Future<AuthResponseModel> register({
-    required String nom,
-    required String email,
-    required String telephone,
-    required String password,
-    required UserRole role,
-  }) async {
+  /// `POST /auth/register` (`RegisterRequest` du backend). Sans téléphone, la clé est
+  /// omise : le backend enregistre alors `null` plutôt qu'une chaîne vide.
+  Future<AuthResponseModel> register(DemandeInscription demande) async {
     final response = await _dio.post('/auth/register', data: {
-      'nom': nom,
-      'email': email,
-      'telephone': telephone,
-      'password': password,
-      'role': role.name.toUpperCase(),
+      'nom': demande.nomComplet,
+      'email': demande.email,
+      if (demande.telephone != null) 'telephone': demande.telephone,
+      'password': demande.motDePasse,
+      'role': _roleApi(demande.role),
     });
     return AuthResponseModel.fromJson(response.data as Map<String, dynamic>);
   }
@@ -39,4 +36,10 @@ class AuthRemoteDatasource {
     final response = await _dio.get('/users/me');
     return AuthResponseModel.fromJson(response.data as Map<String, dynamic>);
   }
+
+  /// Valeurs de l'enum `RoleInscription` du backend, les seules qu'il accepte (#20).
+  static String _roleApi(RoleInscription role) => switch (role) {
+        RoleInscription.client => 'CLIENT',
+        RoleInscription.prestataire => 'PRESTATAIRE',
+      };
 }

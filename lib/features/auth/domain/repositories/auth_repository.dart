@@ -1,3 +1,4 @@
+import '../entities/demande_inscription.dart';
 import '../entities/user.dart';
 
 abstract class AuthRepository {
@@ -6,13 +7,8 @@ abstract class AuthRepository {
     required String password,
   });
 
-  Future<({String token, User user})> register({
-    required String nom,
-    required String email,
-    required String telephone,
-    required String password,
-    required UserRole role,
-  });
+  /// Crée le compte décrit par [demande] et ouvre sa session.
+  Future<({String token, User user})> register(DemandeInscription demande);
 
   Future<void> logout();
   Future<String?> getToken();

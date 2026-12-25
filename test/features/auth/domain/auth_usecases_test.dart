@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kartier_mobile/features/auth/domain/entities/user.dart';
+import 'package:kartier_mobile/features/auth/domain/entities/demande_inscription.dart';
+import 'package:kartier_mobile/features/auth/domain/entities/role_inscription.dart';
 import 'package:kartier_mobile/features/auth/domain/usecases/login_usecase.dart';
 import 'package:kartier_mobile/features/auth/domain/usecases/register_usecase.dart';
 
@@ -34,38 +35,29 @@ void main() {
   });
 
   group('RegisterUseCase', () {
-    test('transmet tous les champs, rôle compris', () async {
-      final resultat = await RegisterUseCase(depot).execute(
-        nom: 'Awa Koné',
-        email: 'awa@example.com',
-        telephone: '0700000000',
-        password: 'mot-de-passe-test',
-        role: UserRole.prestataire,
-      );
+    final demande = DemandeInscription(
+      prenom: 'Awa',
+      nom: 'Koné',
+      email: 'awa@example.com',
+      telephone: '0700000000',
+      motDePasse: 'mot-de-passe-test',
+      role: RoleInscription.prestataire,
+    );
 
-      expect(depot.inscriptions, [
-        (
-          nom: 'Awa Koné',
-          email: 'awa@example.com',
-          telephone: '0700000000',
-          password: 'mot-de-passe-test',
-          role: UserRole.prestataire,
-        ),
-      ]);
+    test('transmet la demande telle quelle, rôle compris, et renvoie la réponse du repository',
+        () async {
+      final resultat = await RegisterUseCase(depot).execute(demande);
+
+      expect(depot.inscriptions, [same(demande)]);
       expect(resultat.token, 'jeton-serveur');
+      expect(resultat.user, same(utilisateurPrestataire));
     });
 
     test('propage l’erreur du repository sans la transformer', () async {
       depot.erreurRegister = erreurHttp(409, chemin: '/auth/register');
 
       await expectLater(
-        RegisterUseCase(depot).execute(
-          nom: 'Awa Koné',
-          email: 'awa@example.com',
-          telephone: '0700000000',
-          password: 'mot-de-passe-test',
-          role: UserRole.client,
-        ),
+        RegisterUseCase(depot).execute(demande),
         throwsA(
           isA<DioException>().having((e) => e.response?.statusCode, 'statut', 409),
         ),
