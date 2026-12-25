@@ -282,7 +282,7 @@ class _NotifCard extends StatelessWidget {
                     shape: BoxShape.circle,
                     color: _brand,
                     boxShadow: [
-                      BoxShadow(color: _brand.withValues(alpha: 0.5), blurRadius: 4),
+                      BoxShadow(color: _brand.withOpacity(0.5), blurRadius: 4),
                     ],
                   ),
                 ),
