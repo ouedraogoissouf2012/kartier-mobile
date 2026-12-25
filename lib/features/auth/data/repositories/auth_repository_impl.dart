@@ -1,4 +1,5 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../../domain/entities/demande_inscription.dart';
 import '../../domain/entities/user.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/auth_remote_datasource.dart';
@@ -21,20 +22,8 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<({String token, User user})> register({
-    required String nom,
-    required String email,
-    required String telephone,
-    required String password,
-    required UserRole role,
-  }) async {
-    final model = await _remote.register(
-      nom: nom,
-      email: email,
-      telephone: telephone,
-      password: password,
-      role: role,
-    );
+  Future<({String token, User user})> register(DemandeInscription demande) async {
+    final model = await _remote.register(demande);
     await _storage.write(key: AppConstants.tokenKey, value: model.token);
     return (token: model.token, user: model.toUser());
   }

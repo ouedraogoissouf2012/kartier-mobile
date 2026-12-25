@@ -5,6 +5,8 @@ import 'package:kartier_mobile/core/constants/app_constants.dart';
 import 'package:kartier_mobile/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:kartier_mobile/features/auth/data/models/auth_response_model.dart';
 import 'package:kartier_mobile/features/auth/data/repositories/auth_repository_impl.dart';
+import 'package:kartier_mobile/features/auth/domain/entities/demande_inscription.dart';
+import 'package:kartier_mobile/features/auth/domain/entities/role_inscription.dart';
 import 'package:kartier_mobile/features/auth/domain/entities/user.dart';
 
 import '../../../helpers/fake_http_client_adapter.dart';
@@ -67,40 +69,80 @@ void main() {
   });
 
   group('register', () {
-    test('POST /auth/register avec le rôle en majuscules, enregistre le jeton', () async {
+    DemandeInscription demande({
+      String? telephone = '+225 07 00 00 00 00',
+      RoleInscription role = RoleInscription.client,
+    }) =>
+        DemandeInscription(
+          prenom: ' Awa ',
+          nom: ' Koné ',
+          email: ' awa@example.com ',
+          telephone: telephone,
+          motDePasse: ' mot-de-passe-test ',
+          role: role,
+        );
+
+    test('POST /auth/register : nom complet, rôle en majuscules, téléphone normalisé ; '
+        'enregistre le jeton', () async {
       adaptateur.repondre('POST', '/auth/register', statut: 201, corps: authResponseBackend(role: 'CLIENT'));
 
-      final resultat = await depot.register(
-        nom: 'Awa Koné',
-        email: 'awa@example.com',
-        telephone: '0700000000',
-        password: 'mot-de-passe-test',
-        role: UserRole.client,
-      );
+      final resultat = await depot.register(demande());
 
       expect(adaptateur.derniere('POST', '/auth/register').data, {
         'nom': 'Awa Koné',
         'email': 'awa@example.com',
-        'telephone': '0700000000',
-        'password': 'mot-de-passe-test',
+        'telephone': '+2250700000000',
+        'password': ' mot-de-passe-test ',
         'role': 'CLIENT',
       });
       expect(stockage[AppConstants.tokenKey], 'jeton-serveur');
       expect(resultat.user.role, UserRole.client);
     });
 
+    test('prestataire : rôle « PRESTATAIRE », la seule autre valeur de RoleInscription du backend',
+        () async {
+      adaptateur.repondre('POST', '/auth/register', statut: 201, corps: authResponseBackend());
+
+      final resultat = await depot.register(demande(role: RoleInscription.prestataire));
+
+      expect(adaptateur.derniere('POST', '/auth/register').data['role'], 'PRESTATAIRE');
+      expect(resultat.user.role, UserRole.prestataire);
+    });
+
+    test('sans téléphone : la clé est omise (le backend l’enregistre à null, pas à vide)', () async {
+      adaptateur.repondre('POST', '/auth/register', statut: 201, corps: authResponseBackend());
+
+      await depot.register(demande(telephone: '  '));
+
+      expect(
+        (adaptateur.derniere('POST', '/auth/register').data as Map<String, dynamic>).containsKey('telephone'),
+        isFalse,
+      );
+    });
+
     test('email déjà utilisé (409) : lève et n’enregistre aucun jeton', () async {
-      adaptateur.repondre('POST', '/auth/register', statut: 409, corps: {'status': 409});
+      adaptateur.repondre('POST', '/auth/register', statut: 409, corps: {
+        'status': 409,
+        'message': "Un compte existe déjà avec l'adresse : awa@example.com",
+      });
 
       await expectLater(
-        depot.register(
-          nom: 'Awa Koné',
-          email: 'awa@example.com',
-          telephone: '0700000000',
-          password: 'mot-de-passe-test',
-          role: UserRole.prestataire,
-        ),
+        depot.register(demande(role: RoleInscription.prestataire)),
         throwsA(isA<DioException>().having((e) => e.response?.statusCode, 'statut', 409)),
+      );
+      expect(stockage, isEmpty);
+    });
+
+    test('saisie refusée par la validation du serveur (400) : lève et n’enregistre aucun jeton',
+        () async {
+      adaptateur.repondre('POST', '/auth/register', statut: 400, corps: {
+        'status': 400,
+        'message': "Format d'email invalide",
+      });
+
+      await expectLater(
+        depot.register(demande()),
+        throwsA(isA<DioException>().having((e) => e.response?.statusCode, 'statut', 400)),
       );
       expect(stockage, isEmpty);
     });
