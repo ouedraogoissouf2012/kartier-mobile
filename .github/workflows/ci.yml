@@ -18,15 +18,20 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.x'
+          # Version figée, identique à `.metadata` et au poste de dev : avec une analyse bloquante,
+          # une nouvelle version stable (nouvelles dépréciations, nouveaux lints) rendrait la CI
+          # rouge sans qu'aucune ligne du dépôt n'ait changé. Monter de version = PR dédiée.
+          flutter-version: '3.38.5'
           channel: 'stable'
           cache: true
 
       - name: Install dependencies
-        run: flutter pub get
+        # Échoue si pubspec.lock n'est plus cohérent avec pubspec.yaml au lieu de le réécrire.
+        run: flutter pub get --enforce-lockfile
 
       - name: Analyze (lint)
-        run: flutter analyze || true
+        # Bloquant : erreurs, avertissements ET infos (dont les API dépréciées) font échouer la CI.
+        run: flutter analyze --fatal-infos --fatal-warnings
 
       - name: Run unit tests
         run: flutter test --coverage
