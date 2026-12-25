@@ -7,9 +7,7 @@ import 'notifications_cubit.dart';
 import '../data/notification_model.dart';
 
 const _navy    = Color(0xFF0D0D1A);
-const _navyCard= Color(0xFF15152A);
 const _brand   = Color(0xFFE07B39);
-const _brandDk = Color(0xFFC0622A);
 const _sand    = Color(0xFFF7F4F0);
 const _muted   = Color(0xFFB08060);
 const _brown   = Color(0xFF6B4226);
@@ -127,9 +125,9 @@ class _NotificationsView extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.08),
+                            color: Colors.white.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: Colors.white.withOpacity(0.12)),
+                            border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
                           ),
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
@@ -184,22 +182,22 @@ class _NotifCard extends StatelessWidget {
             ),
             top: BorderSide(
               color: isUnread
-                  ? _brand.withOpacity(0.20)
+                  ? _brand.withValues(alpha: 0.20)
                   : const Color(0xFFEDE8E0),
             ),
             right: BorderSide(
               color: isUnread
-                  ? _brand.withOpacity(0.20)
+                  ? _brand.withValues(alpha: 0.20)
                   : const Color(0xFFEDE8E0),
             ),
             bottom: BorderSide(
               color: isUnread
-                  ? _brand.withOpacity(0.20)
+                  ? _brand.withValues(alpha: 0.20)
                   : const Color(0xFFEDE8E0),
             ),
           ),
           boxShadow: isUnread
-              ? [BoxShadow(color: _brand.withOpacity(0.06), blurRadius: 12, offset: const Offset(0, 4))]
+              ? [BoxShadow(color: _brand.withValues(alpha: 0.06), blurRadius: 12, offset: const Offset(0, 4))]
               : [],
         ),
         child: Padding(
@@ -213,7 +211,7 @@ class _NotifCard extends StatelessWidget {
                 height: 42,
                 decoration: BoxDecoration(
                   color: isUnread
-                      ? _brand.withOpacity(0.10)
+                      ? _brand.withValues(alpha: 0.10)
                       : const Color(0xFFF7F4F0),
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -284,7 +282,7 @@ class _NotifCard extends StatelessWidget {
                     shape: BoxShape.circle,
                     color: _brand,
                     boxShadow: [
-                      BoxShadow(color: _brand.withOpacity(0.5), blurRadius: 4),
+                      BoxShadow(color: _brand.withValues(alpha: 0.5), blurRadius: 4),
                     ],
                   ),
                 ),

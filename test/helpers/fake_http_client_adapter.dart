@@ -1,0 +1,77 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+
+import 'erreurs_reseau.dart';
+
+/// Substitut en mémoire du transport HTTP de Dio.
+///
+/// Les datasources et repositories testés tournent avec leur vrai code (Dio,
+/// sérialisation, `validateStatus`, intercepteurs) : seul l'échange réseau est
+/// remplacé. Chaque requête est enregistrée dans [requetes] ; une requête sans
+/// réponse programmée échoue, pour qu'un appel imprévu ne passe pas inaperçu.
+class FakeHttpClientAdapter implements HttpClientAdapter {
+  final List<RequestOptions> requetes = [];
+  final Map<String, _ReponseProgrammee> _reponses = {};
+
+  /// Programme la réponse à `methode chemin` (chemin relatif à `baseUrl`).
+  void repondre(String methode, String chemin, {int statut = 200, Object? corps}) {
+    _reponses[_cle(methode, chemin)] = _ReponseProgrammee(statut: statut, corps: corps);
+  }
+
+  /// Simule une absence de réseau pour `methode chemin`.
+  void couperReseau(String methode, String chemin) {
+    _reponses[_cle(methode, chemin)] = const _ReponseProgrammee.horsLigne();
+  }
+
+  /// Dernière requête reçue pour `methode chemin`.
+  RequestOptions derniere(String methode, String chemin) => requetes.lastWhere(
+        (r) => r.method == methode && r.path == chemin,
+        orElse: () => throw StateError('Aucune requête $methode $chemin'),
+      );
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    requetes.add(options);
+    final reponse = _reponses[_cle(options.method, options.path)];
+    if (reponse == null) {
+      throw StateError('Requête non programmée : ${options.method} ${options.path}');
+    }
+    if (reponse.horsLigne) throw erreurHorsLigne(options);
+    return ResponseBody.fromString(
+      jsonEncode(reponse.corps),
+      reponse.statut,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+
+  static String _cle(String methode, String chemin) => '$methode $chemin';
+}
+
+class _ReponseProgrammee {
+  final int statut;
+  final Object? corps;
+  final bool horsLigne;
+
+  const _ReponseProgrammee({required this.statut, this.corps}) : horsLigne = false;
+
+  const _ReponseProgrammee.horsLigne()
+      : statut = 0,
+        corps = null,
+        horsLigne = true;
+}
+
+/// Un client Dio configuré comme celui d'`ApiClient` (baseUrl) mais branché sur
+/// [adaptateur] : aucune requête ne quitte le processus de test.
+Dio dioDeTest(FakeHttpClientAdapter adaptateur) =>
+    Dio(BaseOptions(baseUrl: 'http://kartier.test/api/v1'))..httpClientAdapter = adaptateur;
