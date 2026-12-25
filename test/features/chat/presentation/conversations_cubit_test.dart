@@ -41,7 +41,7 @@ void main() {
 
     expect(etats, [
       ConversationsLoading(),
-      ConversationsError('Impossible de charger les conversations'),
+      ConversationsError('Message volontairement faux : démonstration de la CI (#28)'),
     ]);
   });
 
