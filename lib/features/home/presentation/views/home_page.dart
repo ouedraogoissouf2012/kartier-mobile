@@ -407,7 +407,6 @@ class _ClientProfileTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const brand = Color(0xFFE07B39);
     final authState = context.watch<AuthCubit>().state;
     final user = authState is AuthAuthenticated ? authState.user : null;
     final initial = user?.nom.isNotEmpty == true ? user!.nom[0].toUpperCase() : '?';
