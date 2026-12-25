@@ -204,7 +204,12 @@ void main() {
     });
 
     testWidgets('soumission refusée : la page revient sur la première erreur', (tester) async {
-      await monterPage(tester);
+      // 480 dp : la hauteur utile d'un téléphone clavier ouvert. Sur un écran plus haut, la
+      // première erreur reste visible depuis le bouton et ce test ne prouverait rien.
+      await monterPage(tester, hauteurEcran: 480);
+      await tester.ensureVisible(bouton());
+      await tester.pumpAndSettle();
+      expect(find.text('Je suis').hitTestable(), findsNothing, reason: 'le haut du formulaire est hors écran');
 
       await envoyer(tester);
       await tester.pumpAndSettle();
