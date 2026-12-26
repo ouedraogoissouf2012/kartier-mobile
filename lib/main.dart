@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'core/theme/couleurs_mise_en_avant.dart';
 import 'core/theme/couleurs_statut.dart';
 import 'core/theme/theme_cubit.dart';
 import 'features/auth/presentation/viewmodels/auth_cubit.dart';
@@ -161,8 +162,8 @@ ThemeData buildTheme() {
   return ThemeData(
     useMaterial3: true,
     colorScheme: colorScheme,
-    // Succès, attention, danger : couples fond / contenu absents du ColorScheme.
-    extensions: const [CouleursStatut.clair],
+    // Succès, attention, danger, mise en avant : couples fond / contenu absents du ColorScheme.
+    extensions: const [CouleursStatut.clair, CouleursMiseEnAvant.clair],
 
     // ── AppBar ────────────────────────────────────────────────────────────────
     appBarTheme: AppBarTheme(
@@ -386,7 +387,7 @@ ThemeData buildDarkTheme() {
   return ThemeData(
     useMaterial3: true,
     colorScheme: colorScheme,
-    extensions: const [CouleursStatut.sombre],
+    extensions: const [CouleursStatut.sombre, CouleursMiseEnAvant.sombre],
     scaffoldBackgroundColor: KColorsDark.background,
 
     textTheme: GoogleFonts.interTextTheme(const TextTheme(

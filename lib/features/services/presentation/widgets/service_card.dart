@@ -1,18 +1,29 @@
 import 'package:flutter/material.dart';
 import '../../../trust_score/presentation/widgets/badge_trust_score.dart';
+import '../../domain/entities/classement_recherche.dart';
 import '../../domain/entities/service_offert.dart';
+import '../pertinence/badge_meilleure_correspondance.dart';
+import '../pertinence/bouton_pertinence.dart';
 import '../../../../main.dart' show KColors;
 
 class ServiceCard extends StatelessWidget {
   final ServiceOffert service;
   final VoidCallback? onTap;
 
-  const ServiceCard({super.key, required this.service, this.onTap});
+  /// Rang du résultat dans la liste reçue du serveur (à partir de 1), ou `null` hors d'une liste
+  /// classée (fiche d'un repère de la carte) : il décide du badge « Meilleure correspondance ».
+  final int? rang;
+
+  const ServiceCard({super.key, required this.service, this.onTap, this.rang});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final trustScore = service.prestataireTrustScore;
+    final pertinence = service.pertinence;
+    final rang = this.rang;
+    final meilleureCorrespondance =
+        rang != null && ClassementRecherche.estMeilleureCorrespondance(service, rang: rang);
 
     return GestureDetector(
       onTap: onTap,
@@ -94,6 +105,12 @@ class ServiceCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Parmi les trois premiers résultats classés par pertinence (#17).
+                  if (meilleureCorrespondance) ...[
+                    const BadgeMeilleureCorrespondance(),
+                    const SizedBox(height: 10),
+                  ],
+
                   // Titre du service
                   Text(
                     service.titre,
@@ -187,11 +204,24 @@ class ServiceCard extends StatelessWidget {
                     ],
                   ),
 
-                  // Trust Score du prestataire (#10), reçu avec le résultat : aucun badge
-                  // quand la réponse n'en dit rien.
-                  if (trustScore != null) ...[
+                  // Trust Score du prestataire (#10) et pertinence du résultat (#17), reçus avec
+                  // le résultat : rien n'est affiché quand la réponse n'en dit rien.
+                  if (trustScore != null || pertinence != null) ...[
                     const SizedBox(height: 12),
-                    BadgeTrustScore(apercu: trustScore),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (trustScore != null) BadgeTrustScore(apercu: trustScore),
+                        if (pertinence != null)
+                          BoutonPertinence(
+                            service: service,
+                            pertinence: pertinence,
+                            meilleureCorrespondance: meilleureCorrespondance,
+                          ),
+                      ],
+                    ),
                   ],
                 ],
               ),
