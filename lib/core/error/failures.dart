@@ -55,3 +55,15 @@ class ValidationFailure extends RefusMotiveFailure {
 class ConflictFailure extends RefusMotiveFailure {
   const ConflictFailure([String? motif]) : super(motif, 409);
 }
+
+/// 413 : le fichier envoyé dépasse la taille que le serveur accepte (pièce d'identité au-delà de
+/// 5 Mo…).
+class PayloadTooLargeFailure extends RefusMotiveFailure {
+  const PayloadTooLargeFailure([String? motif]) : super(motif, 413);
+}
+
+/// 415 : le serveur n'accepte pas le type de contenu de la requête (envoi qui n'est pas un
+/// formulaire multipart…) : un défaut de l'application, que réessayer ne corrige pas.
+class UnsupportedMediaTypeFailure extends RefusMotiveFailure {
+  const UnsupportedMediaTypeFailure([String? motif]) : super(motif, 415);
+}

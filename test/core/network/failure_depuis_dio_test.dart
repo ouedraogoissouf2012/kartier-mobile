@@ -90,10 +90,56 @@ void main() {
       });
     });
 
+    group('413 : PayloadTooLargeFailure, avec le motif du serveur', () {
+      test('motif lu dans l’ErrorResponse du backend', () {
+        final echec = failureDepuisDio(
+          erreurHttp(413, corps: _erreurBackend(413, 'Le document dépasse la taille maximale de 5 Mo')),
+        );
+
+        expect(
+          echec,
+          isA<PayloadTooLargeFailure>().having((e) => e.motif, 'motif', 'Le document dépasse la taille maximale de 5 Mo'),
+        );
+        expect(echec.message, 'Le document dépasse la taille maximale de 5 Mo');
+      });
+
+      test('sans motif lisible (page d’un proxy frontal) : pas de motif, le statut seul', () {
+        final echec = failureDepuisDio(erreurHttp(413, corps: '<html>413 Request Entity Too Large</html>'));
+
+        expect(echec, isA<PayloadTooLargeFailure>().having((e) => e.motif, 'motif', isNull));
+        expect(echec.message, 'Réponse HTTP 413');
+      });
+    });
+
+    group('415 : UnsupportedMediaTypeFailure, avec le motif du serveur', () {
+      test('motif lu dans l’ErrorResponse du backend', () {
+        final echec = failureDepuisDio(erreurHttp(
+          415,
+          corps: _erreurBackend(415, 'Type de contenu non pris en charge : attendu multipart/form-data'),
+        ));
+
+        expect(
+          echec,
+          isA<UnsupportedMediaTypeFailure>()
+              .having((e) => e.motif, 'motif', 'Type de contenu non pris en charge : attendu multipart/form-data'),
+        );
+      });
+
+      test('sans motif lisible : pas de motif, le statut seul', () {
+        final echec = failureDepuisDio(erreurHttp(415));
+
+        expect(echec, isA<UnsupportedMediaTypeFailure>().having((e) => e.motif, 'motif', isNull));
+        expect(echec.message, 'Réponse HTTP 415');
+      });
+    });
+
     test('égalité : même type et même motif', () {
       expect(const ConflictFailure('Délai écoulé'), const ConflictFailure('Délai écoulé'));
       expect(const ConflictFailure('Délai écoulé'), isNot(const ConflictFailure()));
       expect(const ValidationFailure('Note invalide'), isNot(const ConflictFailure('Note invalide')));
+      expect(const PayloadTooLargeFailure('Trop lourd'), const PayloadTooLargeFailure('Trop lourd'));
+      expect(const PayloadTooLargeFailure('Refus'), isNot(const UnsupportedMediaTypeFailure('Refus')));
+      expect(const UnsupportedMediaTypeFailure('Refus'), isNot(const ValidationFailure('Refus')));
     });
 
     for (final statut in [410, 500, 503]) {
