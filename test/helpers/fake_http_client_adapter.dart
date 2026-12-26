@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:kartier_mobile/core/configuration/configuration_serveur.dart';
+import 'package:kartier_mobile/core/configuration/mode_compilation.dart';
 
 import 'erreurs_reseau.dart';
 
@@ -100,4 +102,9 @@ class _ReponseProgrammee {
 /// Un client Dio configuré comme celui d'`ApiClient` (baseUrl) mais branché sur
 /// [adaptateur] : aucune requête ne quitte le processus de test.
 Dio dioDeTest(FakeHttpClientAdapter adaptateur) =>
-    Dio(BaseOptions(baseUrl: 'http://kartier.test/api/v1'))..httpClientAdapter = adaptateur;
+    Dio(BaseOptions(baseUrl: configurationDeTest.urlApi.toString()))..httpClientAdapter = adaptateur;
+
+/// Adresse du serveur des tests (`http://kartier.test`, développement) : celle de [dioDeTest], pour les classes qui
+/// demandent la configuration du serveur (`ApiClient`, `ChatRemoteDatasource`, #22).
+final ConfigurationServeur configurationDeTest =
+    ConfigurationServeur.depuis('http://kartier.test', mode: ModeCompilation.debug);

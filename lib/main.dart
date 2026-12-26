@@ -5,6 +5,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'core/theme/couleurs_statut.dart';
 import 'core/theme/theme_cubit.dart';
+import 'core/configuration/configuration_serveur.dart';
+import 'core/configuration/demarrage_configuration.dart';
 import 'features/auth/presentation/viewmodels/auth_cubit.dart';
 import 'injection/injection.dart';
 import 'router/app_router.dart';
@@ -73,12 +75,17 @@ class KColorsDark {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Adresse du serveur de cette compilation (#22) : invalide, l'application s'arrête sur un écran qui l'explique,
+  // sans contacter aucun serveur ni se rabattre sur une autre adresse.
+  final configuration =
+      configurationAuDemarrage(lire: ConfigurationServeur.deCetteCompilation, afficher: runApp);
+  if (configuration == null) return;
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.dark,
   ));
   final prefs = await SharedPreferences.getInstance();
-  await configureDependencies();
+  await configureDependencies(configuration);
   getIt.registerSingleton<ThemeCubit>(ThemeCubit(prefs));
   runApp(const KartierApp());
 }
