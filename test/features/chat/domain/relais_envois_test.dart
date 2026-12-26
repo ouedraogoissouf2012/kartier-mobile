@@ -253,7 +253,7 @@ void main() {
       expect(expediteur.appels, hasLength(1));
       expect(etats.last, 'e1:nonConfirme');
       expect(file.enregistres.single.etat, EtatEnvoi.nonConfirme);
-      expect(planificateur.active, isNull, reason: 'rien d’autre à envoyer : aucun essai différé');
+      expect(planificateur.taches, isEmpty, reason: 'rien d’autre à envoyer : aucun essai différé, même annulé ensuite');
     });
 
     test('les suivants attendent un délai (réseau instable), puis partent', () async {
@@ -318,6 +318,18 @@ void main() {
       final refuse = file.enregistres.single;
       expect(refuse.etat, EtatEnvoi.refuse);
       expect(refuse.motifRefus, 'Accès refusé');
+    });
+
+    test('refusé : le suivant déjà en file part sans attendre aucun autre déclencheur', () async {
+      expediteur.programmer(IssueEnvoi.echec(const EnvoiRefuse(statut: 403)));
+      await relais.deposer(conversationId: 'conv-1', contenu: 'un');
+      await relais.deposer(conversationId: 'conv-1', contenu: 'deux');
+
+      await relais.demarrer();
+      await _laisserFiler();
+
+      expect(expediteur.appels.map((a) => a.contenu), ['un', 'deux']);
+      expect(planificateur.taches, isEmpty, reason: 'un refus ne déclenche pas d’essai différé');
     });
 
     test('renvoyer un refusé : sans effet', () async {
