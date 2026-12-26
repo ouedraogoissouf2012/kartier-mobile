@@ -20,13 +20,13 @@ Failure failureDepuisDio(DioException erreur) {
       final reponse = erreur.response;
       final statut = reponse?.statusCode;
       return switch (statut) {
-        400 => ValidationFailure(_motifDuServeur(reponse)),
+        400 => ValidationFailure(motifDuServeur(reponse)),
         401 => const UnauthorizedFailure(),
         403 => const ForbiddenFailure(),
         404 => const NotFoundFailure('Ressource introuvable'),
-        409 => ConflictFailure(_motifDuServeur(reponse)),
-        413 => PayloadTooLargeFailure(_motifDuServeur(reponse)),
-        415 => UnsupportedMediaTypeFailure(_motifDuServeur(reponse)),
+        409 => ConflictFailure(motifDuServeur(reponse)),
+        413 => PayloadTooLargeFailure(motifDuServeur(reponse)),
+        415 => UnsupportedMediaTypeFailure(motifDuServeur(reponse)),
         _ => ServerFailure('Réponse HTTP $statut'),
       };
     case DioExceptionType.cancel:
@@ -39,7 +39,7 @@ Failure failureDepuisDio(DioException erreur) {
 /// Le `message` d'un `ErrorResponse` du backend (`{status, message, timestamp}`), rédigé pour
 /// l'utilisateur ; `null` si la réponse n'en porte pas de lisible (corps absent, page HTML d'un
 /// proxy, message vide). Le corps brut n'est jamais repris.
-String? _motifDuServeur(Response<dynamic>? reponse) {
+String? motifDuServeur(Response<dynamic>? reponse) {
   final corps = reponse?.data;
   if (corps is! Map) return null;
   final message = corps['message'];
