@@ -84,21 +84,4 @@ class ProfileCubit extends Cubit<ProfileState> {
       emit(ProfileError('Erreur lors de la mise à jour'));
     }
   }
-
-  // Plus appelée par la page profil (#7) : la route répond 410 depuis la revue en double
-  // aveugle (backend #59). Son retrait complet et la notation sur demande terminée : #34.
-  Future<void> submitEvaluation({
-    required String evalueId,
-    required int note,
-    String? commentaire,
-  }) async {
-    try {
-      await _repository.submitEvaluation(
-        evalueId: evalueId, note: note, commentaire: commentaire,
-      );
-      await loadProfile(evalueId);
-    } catch (_) {
-      emit(ProfileError('Erreur lors de l\'envoi de l\'évaluation'));
-    }
-  }
 }

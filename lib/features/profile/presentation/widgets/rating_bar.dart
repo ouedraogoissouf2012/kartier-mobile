@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 ///
 /// Purement décoratives : exclues des lecteurs d'écran, et toujours accompagnées de la note
 /// écrite par l'appelant, si bien que leur contraste ne porte aucune information.
-/// La saisie d'une note (revue en double aveugle) relève de #11/#34.
+/// La saisie d'une note (revue en double aveugle) : `SelecteurNote`, dans `features/revue`.
 class RatingBar extends StatelessWidget {
   final double note;
   final double taille;

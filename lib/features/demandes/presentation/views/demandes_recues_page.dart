@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../domain/entities/demande.dart';
 import '../../domain/repositories/demande_repository.dart';
 import '../../../../injection/injection.dart';
+import '../../../revue/presentation/demande_evaluee.dart';
+import '../../../revue/presentation/widgets/bouton_evaluation.dart';
 import '../widgets/statut_chip.dart';
 
 class DemandesRecuesPage extends StatefulWidget {
@@ -173,6 +175,20 @@ class _DemandeRecueCard extends StatelessWidget {
                   onPressed: () => onUpdateStatut(demande, StatutDemande.terminee),
                   icon: const Icon(Icons.done_all, size: 18),
                   label: const Text('Marquer terminée'),
+                ),
+              ),
+            ],
+            if (statut == StatutDemande.terminee) ...[
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerRight,
+                child: BoutonEvaluation(
+                  demande: DemandeEvaluee(
+                    id: demande.id,
+                    titre: demande.titre,
+                    clientNom: demande.clientNom,
+                    prestataireNom: demande.prestataireNom,
+                  ),
                 ),
               ),
             ],

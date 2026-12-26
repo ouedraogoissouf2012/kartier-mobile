@@ -3,9 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kartier_mobile/features/demandes/domain/entities/demande.dart';
 import 'package:kartier_mobile/features/demandes/domain/repositories/demande_repository.dart';
 import 'package:kartier_mobile/features/demandes/presentation/views/mes_demandes_page.dart';
+import 'package:kartier_mobile/features/revue/domain/repositories/revue_repository.dart';
+import 'package:kartier_mobile/features/revue/presentation/views/feuille_revue.dart';
 import 'package:kartier_mobile/injection/injection.dart';
 
 import '../../../helpers/erreurs_reseau.dart';
+import '../../revue/fakes/fake_revue_repository.dart';
 import '../fakes/fake_demande_repository.dart';
 
 // La page lit le repository via get_it (pas encore de cubit pour les demandes,
@@ -96,5 +99,45 @@ void main() {
     expect(find.text('Erreur lors de la mise à jour'), findsOneWidget);
     expect(find.text('Ouverte'), findsOneWidget);
     expect(depot.nbLecturesMesDemandes, 1);
+  });
+
+  group('évaluation d’une demande terminée (revue en double aveugle, #11)', () {
+    late FakeRevueRepository revues;
+
+    setUp(() {
+      revues = FakeRevueRepository();
+      getIt.registerSingleton<RevueRepository>(revues);
+    });
+
+    testWidgets('seule une demande terminée propose « Évaluation »', (tester) async {
+      depot.mesDemandes = [
+        demandeDeTest('dem-1', titre: 'Ouverte 1'),
+        demandeDeTest('dem-2', titre: 'En cours 2', statut: StatutDemande.enCours),
+        demandeDeTest('dem-3', titre: 'Terminée 3', statut: StatutDemande.terminee),
+        demandeDeTest('dem-4', titre: 'Annulée 4', statut: StatutDemande.annulee),
+      ];
+
+      await monterPage(tester);
+
+      expect(find.text('Évaluation'), findsOneWidget);
+      final carteTerminee = find.ancestor(of: find.text('Terminée 3'), matching: find.byType(Card));
+      expect(find.descendant(of: carteTerminee, matching: find.text('Évaluation')), findsOneWidget);
+      expect(revues.consultations, isEmpty, reason: 'aucune lecture de revue avant d’ouvrir la feuille');
+    });
+
+    testWidgets('« Évaluation » ouvre la feuille de CETTE demande : le client note son prestataire',
+        (tester) async {
+      depot.mesDemandes = [demandeDeTest('dem-3', titre: 'Réparer la porte', statut: StatutDemande.terminee)];
+      await monterPage(tester);
+
+      await tester.tap(find.text('Évaluation'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FeuilleRevue), findsOneWidget);
+      expect(revues.consultations, ['dem-3']);
+      expect(find.descendant(of: find.byType(FeuilleRevue), matching: find.text('Réparer la porte')), findsOneWidget);
+      expect(find.text('Prestation avec Awa Koné'), findsOneWidget);
+      expect(find.text('Notez votre prestataire'), findsOneWidget);
+    });
   });
 }

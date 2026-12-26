@@ -14,6 +14,9 @@ import '../features/chat/domain/repositories/chat_repository.dart';
 import '../features/profile/data/datasources/profile_remote_datasource.dart';
 import '../features/profile/data/repositories/profile_repository_impl.dart';
 import '../features/profile/domain/repositories/profile_repository.dart';
+import '../features/revue/data/datasources/revue_remote_datasource.dart';
+import '../features/revue/data/repositories/revue_repository_impl.dart';
+import '../features/revue/domain/repositories/revue_repository.dart';
 import '../features/services/data/datasources/service_remote_datasource.dart';
 import '../features/services/data/repositories/service_repository_impl.dart';
 import '../features/services/domain/repositories/service_repository.dart';
@@ -86,6 +89,14 @@ Future<void> configureDependencies() async {
   );
   getIt.registerFactory<ProfileRepository>(
     () => ProfileRepositoryImpl(getIt()),
+  );
+
+  // ── Revue en double aveugle d'une demande terminée ───────────────────────
+  getIt.registerFactory<RevueRemoteDatasource>(
+    () => RevueRemoteDatasource(getIt<ApiClient>().dio),
+  );
+  getIt.registerFactory<RevueRepository>(
+    () => RevueRepositoryImpl(getIt()),
   );
 
   // ── Notifications ─────────────────────────────────────────────────────────
