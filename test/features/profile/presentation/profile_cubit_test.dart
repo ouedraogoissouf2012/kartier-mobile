@@ -43,6 +43,34 @@ void main() {
   Future<List<String>> resumesPendant(Future<void> Function() action) async =>
       (await etatsEmisPendant(cubit, action)).map(_resume).toList();
 
+  /// Cubit observé : l'observateur des blocs est capturé à la construction du cubit.
+  ProfileCubit cubitObserve(_ObservateurErreurs observateur) {
+    final precedent = Bloc.observer;
+    Bloc.observer = observateur;
+    addTearDown(() => Bloc.observer = precedent);
+    final observe = ProfileCubit(depot);
+    addTearDown(observe.close);
+    return observe;
+  }
+
+  /// Ferme [observe] pendant [lecture], puis laisse la lecture aboutir. Émettre après fermeture
+  /// lève un StateError signalé à l'observateur : il ne doit y avoir ni exception, ni rapport.
+  Future<void> fermerPendant(
+    ProfileCubit observe,
+    _ObservateurErreurs observateur,
+    Future<void> Function() lecture,
+  ) async {
+    depot.lectureRetenue = Completer<void>();
+    final chargement = lecture();
+    await observe.close();
+
+    depot.lectureRetenue!.complete();
+    await chargement;
+
+    expect(observe.state, isA<ProfileLoading>());
+    expect(observateur.erreurs, isEmpty);
+  }
+
   group('loadProfile (profil public)', () {
     test('succès : chargement puis profil, sans statistiques', () async {
       expect(await resumesPendant(() => cubit.loadProfile('p-1')),
@@ -77,11 +105,7 @@ void main() {
     test('réponse inattendue (TypeError d’un corps non JSON) : échec présentable, signalé',
         () async {
       final observateur = _ObservateurErreurs();
-      final precedent = Bloc.observer;
-      Bloc.observer = observateur;
-      addTearDown(() => Bloc.observer = precedent);
-      final observe = ProfileCubit(depot);
-      addTearDown(observe.close);
+      final observe = cubitObserve(observateur);
       final bug = TypeError();
       depot.erreurLecture = bug;
 
@@ -100,30 +124,20 @@ void main() {
           ['chargement', 'chargé p-1 Awa Koné stats:null']);
     });
 
-    test('page fermée pendant le chargement : aucune émission après fermeture, aucune exception',
-        () async {
-      depot.lectureRetenue = Completer<void>();
-      final chargement = cubit.loadProfile('p-1');
-      await cubit.close();
+    test('page fermée pendant le chargement : aucune émission, aucune erreur signalée', () async {
+      final observateur = _ObservateurErreurs();
+      final observe = cubitObserve(observateur);
 
-      depot.lectureRetenue!.complete();
-      await chargement;
-
-      expect(cubit.state, isA<ProfileLoading>());
+      await fermerPendant(observe, observateur, () => observe.loadProfile('p-1'));
     });
 
-    test('page fermée pendant un chargement qui échoue : aucune émission, aucune exception',
+    test('page fermée pendant un chargement qui échoue : aucune émission, aucune erreur signalée',
         () async {
-      depot
-        ..lectureRetenue = Completer<void>()
-        ..erreurLecture = const NetworkFailure();
-      final chargement = cubit.loadProfile('p-1');
-      await cubit.close();
+      final observateur = _ObservateurErreurs();
+      final observe = cubitObserve(observateur);
+      depot.erreurLecture = const NetworkFailure();
 
-      depot.lectureRetenue!.complete();
-      await chargement;
-
-      expect(cubit.state, isA<ProfileLoading>());
+      await fermerPendant(observe, observateur, () => observe.loadProfile('p-1'));
     });
   });
 
@@ -146,15 +160,11 @@ void main() {
       expect(await resumesPendant(cubit.loadMyProfile), ['chargement', 'échec inconnue']);
     });
 
-    test('page fermée pendant le chargement : aucune exception', () async {
-      depot.lectureRetenue = Completer<void>();
-      final chargement = cubit.loadMyProfile();
-      await cubit.close();
+    test('page fermée pendant le chargement : aucune émission, aucune erreur signalée', () async {
+      final observateur = _ObservateurErreurs();
+      final observe = cubitObserve(observateur);
 
-      depot.lectureRetenue!.complete();
-      await chargement;
-
-      expect(cubit.state, isA<ProfileLoading>());
+      await fermerPendant(observe, observateur, observe.loadMyProfile);
     });
   });
 }

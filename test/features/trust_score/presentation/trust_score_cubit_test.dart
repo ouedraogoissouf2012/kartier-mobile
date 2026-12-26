@@ -113,30 +113,37 @@ void main() {
       expect(cubit.state, TrustScoreLoaded(trustScoreCalcule()));
     });
 
-    test('page fermée pendant le chargement : aucune émission après fermeture, aucune exception',
-        () async {
+    // Émettre après fermeture lève un StateError (signalé à l'observateur) : la fermeture en cours
+    // de lecture ne doit produire ni exception, ni rapport d'erreur parasite.
+    test('page fermée pendant le chargement : aucune émission, aucune erreur signalée', () async {
+      final observateur = _ObservateurErreurs();
+      final observe = cubitObserve(observateur);
       depot.lectureRetenue = Completer<void>();
-      final chargement = cubit.charger('p-1');
-      await cubit.close();
+      final chargement = observe.charger('p-1');
+      await observe.close();
 
       depot.lectureRetenue!.complete();
       await chargement;
 
-      expect(cubit.state, const TrustScoreLoading());
+      expect(observe.state, const TrustScoreLoading());
+      expect(observateur.erreurs, isEmpty);
     });
 
-    test('page fermée pendant un chargement qui échoue : aucune émission, aucune exception',
+    test('page fermée pendant un chargement qui échoue : aucune émission, aucune erreur signalée',
         () async {
+      final observateur = _ObservateurErreurs();
+      final observe = cubitObserve(observateur);
       depot
         ..lectureRetenue = Completer<void>()
         ..erreur = const NetworkFailure();
-      final chargement = cubit.charger('p-1');
-      await cubit.close();
+      final chargement = observe.charger('p-1');
+      await observe.close();
 
       depot.lectureRetenue!.complete();
       await chargement;
 
-      expect(cubit.state, const TrustScoreLoading());
+      expect(observe.state, const TrustScoreLoading());
+      expect(observateur.erreurs, isEmpty);
     });
   });
 
