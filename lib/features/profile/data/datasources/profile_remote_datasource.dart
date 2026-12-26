@@ -34,18 +34,4 @@ class ProfileRemoteDatasource {
     final res = await _dio.get('/users/me/stats');
     return res.data as Map<String, dynamic>;
   }
-
-  Future<void> submitEvaluation({
-    required String evalueId,
-    required int note,
-    String? commentaire,
-    String? demandeId,
-  }) async {
-    await _dio.post('/users/evaluations', data: {
-      'evalueId': evalueId,
-      'note': note,
-      if (commentaire != null) 'commentaire': commentaire,
-      if (demandeId != null) 'demandeId': demandeId,
-    });
-  }
 }

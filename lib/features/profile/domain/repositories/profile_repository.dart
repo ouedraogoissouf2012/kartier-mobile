@@ -14,10 +14,7 @@ abstract class ProfileRepository {
     String? photoUrl,
     String? quartierId,
   });
-  Future<void> submitEvaluation({
-    required String evalueId,
-    required int note,
-    String? commentaire,
-    String? demandeId,
-  });
+
+  // La notation ne passe plus par le profil : `POST /users/evaluations` répond 410 depuis la revue
+  // en double aveugle (backend #59). Elle se fait sur une demande terminée : `RevueRepository` (#11).
 }

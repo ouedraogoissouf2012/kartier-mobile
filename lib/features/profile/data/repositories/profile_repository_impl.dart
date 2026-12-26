@@ -12,8 +12,8 @@ class ProfileRepositoryImpl implements ProfileRepository {
   const ProfileRepositoryImpl(this._remote);
 
   // Les trois lectures de la page profil (#7) échouent avec une Failure typée, pour que la page
-  // distingue l'absence de réseau. La mise à jour et l'évaluation propagent encore des
-  // DioException : leur conversion relève de #30.
+  // distingue l'absence de réseau. La mise à jour propage encore des DioException : sa conversion
+  // relève de #30.
 
   @override
   Future<PrestataireProfile> getProfile(String userId) =>
@@ -58,21 +58,6 @@ class ProfileRepositoryImpl implements ProfileRepository {
           tauxAcceptation: data['tauxAcceptation'] as int? ?? 0,
         );
       });
-
-  @override
-  Future<void> submitEvaluation({
-    required String evalueId,
-    required int note,
-    String? commentaire,
-    String? demandeId,
-  }) {
-    return _remote.submitEvaluation(
-      evalueId: evalueId,
-      note: note,
-      commentaire: commentaire,
-      demandeId: demandeId,
-    );
-  }
 
   PrestataireProfile _mapProfile(Map<String, dynamic> json) {
     final services = (json['services'] as List? ?? []).map((s) {

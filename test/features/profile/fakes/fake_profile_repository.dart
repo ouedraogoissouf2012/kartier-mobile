@@ -136,13 +136,4 @@ class FakeProfileRepository implements ProfileRepository {
     String? quartierId,
   }) =>
       throw UnimplementedError('hors du périmètre de la page profil');
-
-  @override
-  Future<void> submitEvaluation({
-    required String evalueId,
-    required int note,
-    String? commentaire,
-    String? demandeId,
-  }) =>
-      throw UnimplementedError('notation retirée de la page profil (#34)');
 }
