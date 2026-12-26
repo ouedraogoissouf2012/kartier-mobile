@@ -38,8 +38,6 @@ dependencies:
   # Team), suite maintenue de Hive, abandonné depuis 2022 ; pur Dart ; accepte `web` 0.5.1, que fige
   # firebase_messaging 14.9.4 (drift et sqlite3 récents exigent web ^1.0.0). Choix comparé dans la PR.
   hive_ce: ^2.26.5
-  # Répertoire privé de l'application (déjà tiré par google_fonts) : fichiers du coffre local.
-  path_provider: ^2.1.5
   # Changements de connectivité du système (BSD-3-Clause, Flutter Community) : relancent la file
   # d'envoi au retour du réseau. Simple déclencheur : seule une requête réussie prouve le réseau.
   connectivity_plus: ^7.3.2
@@ -66,6 +64,11 @@ dependencies:
   # Décodage, redressement, réduction et réencodage JPEG en pur Dart (MIT, brendan-duncan) : métadonnées
   # EXIF (dont la position GPS) retirées, contrôlé par les tests sans appareil.
   image: ^4.8.0
+
+  # Répertoire privé de l'application (déjà tiré par google_fonts) : fichiers du coffre local (#15).
+  # Placé ici exprès : la PR #55 déclare aussi path_provider à cet endroit ; ailleurs, la fusion
+  # automatique produirait une clé en double (YAML invalide) sans signaler de conflit.
+  path_provider: ^2.1.5
 
   # Notifications push
   firebase_core: ^2.30.1
