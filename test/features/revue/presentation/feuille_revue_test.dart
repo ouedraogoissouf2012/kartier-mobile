@@ -537,6 +537,11 @@ void main() {
             .widget<Material>(find.descendant(of: find.byType(BottomSheet), matching: find.byType(Material)).first)
             .color!;
 
+        // Erreur de la note (envoi sans note) : 4,5:1 au moins, ce que `error` clair n'atteint pas.
+        await toucher(tester, find.text(_envoyer));
+        expect(contraste(couleurDuTexte(tester, find.text('Choisissez une note de 1 à 5 étoiles.')), fond),
+            greaterThanOrEqualTo(4.5));
+
         await saisir(tester, note: 2);
         Color couleurEtoile(int n) =>
             tester.widget<Icon>(find.descendant(of: etoile(n), matching: find.byType(Icon))).color!;
