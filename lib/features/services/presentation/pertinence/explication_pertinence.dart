@@ -123,7 +123,9 @@ class _LigneCritere extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              // Toute la largeur : le Wrap peut pousser les points à droite (spaceBetween), et les passe
+              // sous le nom du critère quand la place manque.
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,

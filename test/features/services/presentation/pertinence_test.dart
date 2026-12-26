@@ -191,6 +191,19 @@ void main() {
       }
     }, timeout: _delai);
 
+    // Écran large : la police de test donne 1 em à chaque caractère (voir NOTES), le nom et les points
+    // ne tiendraient pas sur une même ligne à 360 dp.
+    testWidgets('points alignés à droite de leur critère, sur la même ligne', (tester) async {
+      await monter(tester, boutonDe(_note), largeur: 800);
+      await ouvrir(tester);
+
+      final ligne = find.ancestor(of: find.text('Proximité'), matching: find.byType(DecoratedBox)).first;
+      final points = find.text('26,3 pts sur 35');
+      expect(tester.getTopRight(points).dx, closeTo(tester.getTopRight(ligne).dx - 12, 0.5));
+      expect(tester.getCenter(points).dy, closeTo(tester.getCenter(find.text('Proximité')).dy, 4));
+      expect(tester.getTopLeft(find.text('Proximité')).dx, closeTo(tester.getTopLeft(ligne).dx + 12, 0.5));
+    }, timeout: _delai);
+
     testWidgets('ordre du serveur, même inhabituel : jamais retrié', (tester) async {
       final inverse = serviceTrouve(
         'inverse',
