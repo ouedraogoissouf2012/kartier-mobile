@@ -60,6 +60,7 @@ void main() {
     ProfileCubit? avecProfil,
     TrustScoreCubit? avecTrustScore,
     bool lectureRetenue = false,
+    Widget? sectionCompte,
   }) async {
     tester.view.devicePixelRatio = 3;
     tester.view.physicalSize = Size(360 * 3, hauteur * 3);
@@ -70,7 +71,7 @@ void main() {
             BlocProvider<ProfileCubit>.value(value: avecProfil ?? profil),
             BlocProvider<TrustScoreCubit>.value(value: avecTrustScore ?? trustScore),
           ],
-          child: PrestataireProfilePage(prestataireId: id, isOwnProfile: mien),
+          child: PrestataireProfilePage(prestataireId: id, isOwnProfile: mien, sectionCompte: sectionCompte),
         );
 
     final routeur = GoRouter(
@@ -548,6 +549,23 @@ void main() {
 
       expect(depotProfil.nbLecturesMonProfil, 2);
       expect(depotProfil.profilsLus, isEmpty);
+    });
+
+    testWidgets('section du compte (vérification d’identité, #12) : sous le Trust Score, avant les statistiques',
+        (tester) async {
+      await monter(tester, monProfil: true, hauteur: 3000, sectionCompte: const Text('Section du compte'));
+
+      expect(find.text('Section du compte'), findsOneWidget);
+      final y = tester.getTopLeft(find.text('Section du compte')).dy;
+      expect(y, greaterThan(tester.getBottomLeft(find.byType(SectionTrustScore)).dy));
+      expect(y, lessThan(tester.getTopLeft(find.text('Mes statistiques')).dy));
+    });
+
+    testWidgets('section du compte ignorée sur un profil public, même fournie', (tester) async {
+      await monter(tester, hauteur: 3000, sectionCompte: const Text('Section du compte'));
+
+      expect(find.text('Section du compte'), findsNothing);
+      expect(find.byType(SectionTrustScore), findsOneWidget);
     });
   });
 

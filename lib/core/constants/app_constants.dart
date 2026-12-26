@@ -14,4 +14,5 @@ class AppConstants {
   static const String chatRoute = '/chat';
   static const String searchRoute = '/search';
   static const String notificationsRoute = '/notifications';
+  static const String verificationIdentiteRoute = '/verification-identite';
 }

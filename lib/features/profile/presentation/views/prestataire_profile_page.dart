@@ -26,10 +26,16 @@ class PrestataireProfilePage extends StatefulWidget {
   /// Mon propre profil, affiché dans un onglet de l'accueil (qui a déjà sa barre de titre).
   final bool isOwnProfile;
 
+  /// Contenu réservé à mon propre profil, sous le Trust Score (vérification d'identité, #12) :
+  /// fourni par l'accueil, pour que le profil ne dépende pas des fonctions de compte. Ignoré sur un
+  /// profil public.
+  final Widget? sectionCompte;
+
   const PrestataireProfilePage({
     super.key,
     required this.prestataireId,
     this.isOwnProfile = false,
+    this.sectionCompte,
   });
 
   @override
@@ -75,6 +81,7 @@ class _PrestataireProfilePageState extends State<PrestataireProfilePage> {
               profil: profile,
               stats: stats,
               monProfil: monProfil,
+              sectionCompte: monProfil ? widget.sectionCompte : null,
             ),
           ProfileLoadError(:final cause) => EtatEchecProfil(cause: cause, onReessayer: _reessayer),
           ProfileError() =>
@@ -107,17 +114,19 @@ class _PrestataireProfilePageState extends State<PrestataireProfilePage> {
 }
 
 class _ProfilCharge extends StatelessWidget {
-  const _ProfilCharge({required this.profil, required this.stats, required this.monProfil});
+  const _ProfilCharge({required this.profil, required this.stats, required this.monProfil, this.sectionCompte});
 
   final PrestataireProfile profil;
   final PrestataireStats? stats;
   final bool monProfil;
+  final Widget? sectionCompte;
 
   static const _marges = EdgeInsets.symmetric(horizontal: 16);
 
   @override
   Widget build(BuildContext context) {
     final statistiques = stats;
+    final compte = sectionCompte;
 
     return CustomScrollView(
       slivers: [
@@ -132,6 +141,10 @@ class _ProfilCharge extends StatelessWidget {
           sliver: SliverList.list(
             children: [
               const SectionTrustScore(),
+              if (compte != null) ...[
+                const SizedBox(height: 16),
+                compte,
+              ],
               if (statistiques != null) ...[
                 const SizedBox(height: 16),
                 StatistiquesPrestataire(stats: statistiques),

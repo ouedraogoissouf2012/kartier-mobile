@@ -7,6 +7,9 @@ import '../../../auth/presentation/viewmodels/auth_cubit.dart';
 import '../../../chat/domain/repositories/chat_repository.dart';
 import '../../../chat/presentation/viewmodels/conversations_cubit.dart';
 import '../../../chat/presentation/views/conversations_page.dart';
+import '../../../kyc/domain/repositories/kyc_repository.dart';
+import '../../../kyc/presentation/viewmodels/apercu_kyc_cubit.dart';
+import '../../../kyc/presentation/widgets/tuile_verification_identite.dart';
 import '../../../notifications/domain/repositories/notification_repository.dart';
 import '../../../notifications/presentation/viewmodels/compteur_notifications_cubit.dart';
 import '../../../notifications/presentation/widgets/bouton_notifications.dart';
@@ -180,9 +183,15 @@ class _HomePageScaffold extends StatelessWidget {
               providers: [
                 BlocProvider(create: (_) => ProfileCubit(getIt<ProfileRepository>())),
                 BlocProvider(create: (_) => TrustScoreCubit(getIt<TrustScoreRepository>())),
+                // Créé à la première lecture, par la tuile du prestataire : jamais pour un client.
+                BlocProvider(create: (_) => ApercuKycCubit(getIt<KycRepository>())..charger()),
               ],
               child: isPrestataire
-                  ? PrestataireProfilePage(prestataireId: userId, isOwnProfile: true)
+                  ? PrestataireProfilePage(
+                      prestataireId: userId,
+                      isOwnProfile: true,
+                      sectionCompte: const TuileVerificationIdentite(),
+                    )
                   : const _ClientProfileTab(),
             ),
           ],

@@ -2,6 +2,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 
 import '../core/network/api_client.dart';
+import '../core/plateforme/reglages_application.dart';
 import '../features/auth/data/datasources/auth_remote_datasource.dart';
 import '../features/auth/data/repositories/auth_repository_impl.dart';
 import '../features/auth/domain/repositories/auth_repository.dart';
@@ -11,6 +12,13 @@ import '../features/auth/presentation/viewmodels/auth_cubit.dart';
 import '../features/chat/data/datasources/chat_remote_datasource.dart';
 import '../features/chat/data/repositories/chat_repository_impl.dart';
 import '../features/chat/domain/repositories/chat_repository.dart';
+import '../features/kyc/data/datasources/kyc_remote_datasource.dart';
+import '../features/kyc/data/repositories/kyc_repository_impl.dart';
+import '../features/kyc/data/services/acquisition_photo_image_picker.dart';
+import '../features/kyc/data/services/preparateur_piece_image.dart';
+import '../features/kyc/domain/repositories/kyc_repository.dart';
+import '../features/kyc/domain/services/acquisition_photo.dart';
+import '../features/kyc/domain/services/preparateur_piece.dart';
 import '../features/profile/data/datasources/profile_remote_datasource.dart';
 import '../features/profile/data/repositories/profile_repository_impl.dart';
 import '../features/profile/domain/repositories/profile_repository.dart';
@@ -38,6 +46,7 @@ Future<void> configureDependencies() async {
   const storage = FlutterSecureStorage();
   getIt.registerSingleton<FlutterSecureStorage>(storage);
   getIt.registerSingleton<ApiClient>(ApiClient(storage));
+  getIt.registerSingleton<ReglagesApplication>(const ReglagesApplicationSysteme());
 
   // ── Auth ──────────────────────────────────────────────────────────────────
   getIt.registerFactory<AuthRemoteDatasource>(
@@ -106,6 +115,16 @@ Future<void> configureDependencies() async {
   getIt.registerFactory<NotificationRepository>(
     () => NotificationRepositoryImpl(getIt()),
   );
+
+  // ── Vérification d'identité (KYC, #12) ───────────────────────────────────
+  getIt.registerFactory<KycRemoteDatasource>(
+    () => KycRemoteDatasource(getIt<ApiClient>().dio),
+  );
+  getIt.registerFactory<KycRepository>(
+    () => KycRepositoryImpl(getIt()),
+  );
+  getIt.registerLazySingleton<AcquisitionPhoto>(AcquisitionPhotoImagePicker.new);
+  getIt.registerSingleton<PreparateurPiece>(const PreparateurPieceImage());
 
   // ── Trust Score ───────────────────────────────────────────────────────────
   getIt.registerFactory<TrustScoreRemoteDatasource>(
