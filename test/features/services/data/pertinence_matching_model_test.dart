@@ -170,6 +170,16 @@ void main() {
       }
     }
 
+    test('métrique supplémentaire au code vide (les quatre connues présentes) : refusée', () {
+      expect(
+        () => _decoderDetailModifie((detail) => detail['metriques'] = [
+              ..._metriques(detail),
+              {'code': '', 'poids': 10, 'valeur': 40.0, 'statut': 'MESUREE'},
+            ]),
+        _refuse,
+      );
+    });
+
     test('une métrique qui n’est pas un objet', () {
       expect(
         () => _decoderDetailModifie((detail) => detail['metriques'] = [..._metriques(detail), 'DISTANCE']),
@@ -197,6 +207,12 @@ void main() {
         _refuse,
       );
     });
+  });
+
+  test('Trust Score absent chez un nouveau prestataire (critère neutre) : refusé, la clé est toujours écrite', () {
+    final detail = _detail(serviceTrouveNouveauBackend())..remove('trustScore');
+
+    expect(() => PertinenceMatchingModel.depuisJson(score: 64.0, detail: detail), _refuse);
   });
 
   group('valeur neutre : seulement pour un Trust Score pas encore calculé', () {

@@ -52,6 +52,8 @@ void main() {
 
     test('copyWith : ne remplace que la couleur donnée', () {
       expect(CouleursMiseEnAvant.clair.copyWith(), CouleursMiseEnAvant.clair);
+      expect(CouleursMiseEnAvant.clair.copyWith(fond: noir), isNot(CouleursMiseEnAvant.clair));
+      expect(CouleursMiseEnAvant.clair.copyWith(contenu: noir), isNot(CouleursMiseEnAvant.clair));
       expect(
         CouleursMiseEnAvant.clair.copyWith(fond: noir),
         const CouleursMiseEnAvant(fond: noir, contenu: Color(0xFF7C2D12)),

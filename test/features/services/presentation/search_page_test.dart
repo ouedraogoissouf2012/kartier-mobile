@@ -101,6 +101,8 @@ void main() {
 
       expect(ordreAffiche(tester), ['a', 'd', 'b', 'c']);
       expect(distinguees(tester, ['a', 'd', 'b', 'c']), ['a', 'b']);
+      // Le serveur a bien classé par pertinence : la légende reste, même si un résultat est illisible.
+      expect(find.byType(LegendeClassement), findsOneWidget);
     }, timeout: _delai);
 
     testWidgets('moins de trois résultats : chacun est distingué', (tester) async {
