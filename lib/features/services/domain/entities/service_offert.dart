@@ -1,4 +1,5 @@
 import '../../../trust_score/domain/entities/apercu_trust_score.dart';
+import 'pertinence_matching.dart';
 
 enum CategorieService {
   plomberie,
@@ -63,6 +64,11 @@ class ServiceOffert {
   /// d'un profil) : rien n'est alors affiché à sa place.
   final ApercuTrustScore? prestataireTrustScore;
 
+  /// Pertinence du résultat pour la recherche qui l'a trouvé, et ce qui l'explique (#17). `null`
+  /// quand la réponse n'en dit rien (service publié, serveur d'avant #13) ou en dit quelque chose
+  /// d'incohérent : rien n'est alors affiché à sa place.
+  final PertinenceMatching? pertinence;
+
   const ServiceOffert({
     required this.id,
     required this.prestataireId,
@@ -78,12 +84,15 @@ class ServiceOffert {
     this.distanceKm,
     this.prestataireVerifie = false,
     this.prestataireTrustScore,
+    this.pertinence,
   });
 
+  /// Distance lisible : en mètres sous 1 km, en kilomètres au dixième au-delà, avec la virgule
+  /// décimale (« 1,3 km ») comme les autres nombres de l'application (Trust Score, pertinence).
   String get distanceLabel {
     if (distanceKm == null) return '';
     if (distanceKm! < 1) return '${(distanceKm! * 1000).round()} m';
-    return '${distanceKm!.toStringAsFixed(1)} km';
+    return '${distanceKm!.toStringAsFixed(1).replaceFirst('.', ',')} km';
   }
 
   String get tarifLabel {

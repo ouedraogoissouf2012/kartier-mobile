@@ -1,5 +1,7 @@
 import '../../../trust_score/domain/entities/apercu_trust_score.dart';
+import '../../domain/entities/pertinence_matching.dart';
 import '../../domain/entities/service_offert.dart';
+import 'pertinence_matching_model.dart';
 
 class ServiceOffertModel {
   final String id;
@@ -16,6 +18,7 @@ class ServiceOffertModel {
   final double? distanceKm;
   final bool prestataireVerifie;
   final ApercuTrustScore? prestataireTrustScore;
+  final PertinenceMatching? pertinence;
 
   const ServiceOffertModel({
     required this.id,
@@ -32,6 +35,7 @@ class ServiceOffertModel {
     this.distanceKm,
     this.prestataireVerifie = false,
     this.prestataireTrustScore,
+    this.pertinence,
   });
 
   /// Décode `ServiceTrouveResponse` (GET /services/search) comme `ServiceOffertResponse`
@@ -52,6 +56,7 @@ class ServiceOffertModel {
       distanceKm: (json['distanceKm'] as num?)?.toDouble(),
       prestataireVerifie: json['prestataireVerifie'] as bool? ?? false,
       prestataireTrustScore: _trustScoreDuMatching(json['detailMatching']),
+      pertinence: PertinenceMatchingModel.lireDans(json),
     );
   }
 
@@ -92,6 +97,7 @@ class ServiceOffertModel {
       distanceKm: distanceKm,
       prestataireVerifie: prestataireVerifie,
       prestataireTrustScore: prestataireTrustScore,
+      pertinence: pertinence,
     );
   }
 }
