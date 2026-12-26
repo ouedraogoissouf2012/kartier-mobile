@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 
+import '../../../../core/hors_ligne/lecteur_avec_cache.dart';
+import '../../../../core/hors_ligne/lecture.dart';
 import '../../../../core/network/failure_depuis_dio.dart';
 import '../../domain/entities/prestataire_profile.dart';
 import '../../domain/repositories/profile_repository.dart';
@@ -8,8 +10,13 @@ import '../datasources/profile_remote_datasource.dart';
 
 class ProfileRepositoryImpl implements ProfileRepository {
   final ProfileRemoteDatasource _remote;
+  final LecteurAvecCache _lecteur;
 
-  const ProfileRepositoryImpl(this._remote);
+  const ProfileRepositoryImpl(this._remote, {required LecteurAvecCache lecteur}) : _lecteur = lecteur;
+
+  /// Clés des copies locales (#15) : noms logiques, sans donnée personnelle.
+  static const cleMonProfil = 'profil.moi';
+  static const cleMesStats = 'profil.moi.stats';
 
   // Les trois lectures de la page profil (#7) échouent avec une Failure typée, pour que la page
   // distingue l'absence de réseau. La mise à jour propage encore des DioException : sa conversion
@@ -20,8 +27,11 @@ class ProfileRepositoryImpl implements ProfileRepository {
       _lire(() async => _mapProfile(await _remote.getProfile(userId)));
 
   @override
-  Future<PrestataireProfile> getMyProfile() =>
-      _lire(() async => _mapProfile(await _remote.getMyProfile()));
+  Future<Lecture<PrestataireProfile>> getMyProfile() => _lecteur.lire(
+        cle: cleMonProfil,
+        serveur: _remote.getMyProfile,
+        decoder: (json) => _mapProfile(json as Map<String, dynamic>),
+      );
 
   Future<T> _lire<T>(Future<T> Function() lecture) async {
     try {
@@ -48,16 +58,20 @@ class ProfileRepositoryImpl implements ProfileRepository {
   }
 
   @override
-  Future<PrestataireStats> getMesStats() => _lire(() async {
-        final data = await _remote.getMesStats();
-        return PrestataireStats(
-          totalDemandes: data['totalDemandes'] as int? ?? 0,
-          demandesAcceptees: data['demandesAcceptees'] as int? ?? 0,
-          demandesTerminees: data['demandesTerminees'] as int? ?? 0,
-          demandesRefusees: data['demandesRefusees'] as int? ?? 0,
-          tauxAcceptation: data['tauxAcceptation'] as int? ?? 0,
-        );
-      });
+  Future<Lecture<PrestataireStats>> getMesStats() => _lecteur.lire(
+        cle: cleMesStats,
+        serveur: _remote.getMesStats,
+        decoder: (json) {
+          final data = json as Map<String, dynamic>;
+          return PrestataireStats(
+            totalDemandes: data['totalDemandes'] as int? ?? 0,
+            demandesAcceptees: data['demandesAcceptees'] as int? ?? 0,
+            demandesTerminees: data['demandesTerminees'] as int? ?? 0,
+            demandesRefusees: data['demandesRefusees'] as int? ?? 0,
+            tauxAcceptation: data['tauxAcceptation'] as int? ?? 0,
+          );
+        },
+      );
 
   PrestataireProfile _mapProfile(Map<String, dynamic> json) {
     final services = (json['services'] as List? ?? []).map((s) {

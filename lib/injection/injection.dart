@@ -1,5 +1,9 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../core/network/api_client.dart';
 import '../core/plateforme/reglages_application.dart';
@@ -38,6 +42,16 @@ import '../features/notifications/domain/repositories/notification_repository.da
 import '../features/trust_score/data/datasources/trust_score_remote_datasource.dart';
 import '../features/trust_score/data/repositories/trust_score_repository_impl.dart';
 import '../features/trust_score/domain/repositories/trust_score_repository.dart';
+import '../core/hors_ligne/cache_lectures.dart';
+import '../core/hors_ligne/cache_lectures_coffre.dart';
+import '../core/hors_ligne/coffre_local.dart';
+import '../core/hors_ligne/donnees_locales.dart';
+import '../core/hors_ligne/lecteur_avec_cache.dart';
+import '../core/hors_ligne/planificateur.dart';
+import '../core/hors_ligne/signaux_reprise.dart';
+import '../features/chat/data/repositories/file_envois_coffre.dart';
+import '../features/chat/data/services/expediteur_messages_http.dart';
+import '../features/chat/domain/services/relais_envois.dart';
 
 final GetIt getIt = GetIt.instance;
 
@@ -53,7 +67,7 @@ Future<void> configureDependencies() async {
     () => AuthRemoteDatasource(getIt<ApiClient>().dio),
   );
   getIt.registerFactory<AuthRepository>(
-    () => AuthRepositoryImpl(getIt(), getIt()),
+    () => AuthRepositoryImpl(getIt(), getIt(), donneesLocales: getIt()),
   );
   getIt.registerFactory<LoginUseCase>(() => LoginUseCase(getIt()));
   getIt.registerFactory<RegisterUseCase>(() => RegisterUseCase(getIt()));
@@ -81,7 +95,7 @@ Future<void> configureDependencies() async {
     () => ChatRemoteDatasource(getIt<ApiClient>().dio),
   );
   getIt.registerFactory<ChatRepository>(
-    () => ChatRepositoryImpl(getIt(), getIt()),
+    () => ChatRepositoryImpl(getIt(), getIt(), lecteur: getIt(), relais: getIt()),
   );
 
   // ── Demandes ──────────────────────────────────────────────────────────────
@@ -89,7 +103,7 @@ Future<void> configureDependencies() async {
     () => DemandeRemoteDatasource(getIt<ApiClient>().dio),
   );
   getIt.registerFactory<DemandeRepository>(
-    () => DemandeRepositoryImpl(getIt()),
+    () => DemandeRepositoryImpl(getIt(), lecteur: getIt()),
   );
 
   // ── Profile ───────────────────────────────────────────────────────────────
@@ -97,7 +111,7 @@ Future<void> configureDependencies() async {
     () => ProfileRemoteDatasource(getIt<ApiClient>().dio),
   );
   getIt.registerFactory<ProfileRepository>(
-    () => ProfileRepositoryImpl(getIt()),
+    () => ProfileRepositoryImpl(getIt(), lecteur: getIt()),
   );
 
   // ── Revue en double aveugle d'une demande terminée ───────────────────────
@@ -133,4 +147,37 @@ Future<void> configureDependencies() async {
   getIt.registerFactory<TrustScoreRepository>(
     () => TrustScoreRepositoryImpl(getIt()),
   );
+
+  _configurerHorsLigne(storage);
 }
+
+/// Hors ligne (#15) : coffre local chiffré (copies des lectures, file d'envoi des messages), et file
+/// d'envoi démarrée sans attendre (elle se recharge du disque puis envoie ce qui attend).
+void _configurerHorsLigne(FlutterSecureStorage storage) {
+  final coffre = CoffreLocal(
+    cle: CleCoffre(storage),
+    repertoire: _repertoireDuCoffre,
+    boites: const {CacheLecturesCoffre.nomBoite, FileEnvoisCoffre.nomBoite},
+  );
+  getIt.registerSingleton<CoffreLocal>(coffre);
+  getIt.registerSingleton<CacheLectures>(CacheLecturesCoffre(coffre));
+  getIt.registerSingleton<LecteurAvecCache>(LecteurAvecCache(getIt()));
+
+  final relais = RelaisEnvois(
+    file: FileEnvoisCoffre(coffre),
+    // Une datasource à elle : seule sa partie REST sert, jamais la connexion temps réel des écrans.
+    expediteur: ExpediteurMessagesHttp(ChatRemoteDatasource(getIt<ApiClient>().dio)),
+    planificateur: const PlanificateurSysteme(),
+    reprises: () => SignauxRepriseSysteme.duSysteme().reprises,
+  );
+  getIt.registerSingleton<RelaisEnvois>(relais);
+  getIt.registerSingleton<DonneesLocales>(
+    DonneesLocalesCoffre(coffre: coffre, stockage: storage, memoires: [relais]),
+  );
+  unawaited(relais.demarrer());
+}
+
+/// Dossier privé de l'application (`files/hors_ligne` sur Android), hors du cache que le système
+/// peut vider : un message en attente d'envoi n'y est jamais perdu.
+Future<String> _repertoireDuCoffre() async =>
+    '${(await getApplicationSupportDirectory()).path}${Platform.pathSeparator}hors_ligne';

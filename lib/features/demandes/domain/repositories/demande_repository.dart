@@ -1,3 +1,4 @@
+import '../../../../core/hors_ligne/lecture.dart';
 import '../../../services/domain/entities/service_offert.dart';
 import '../entities/demande.dart';
 
@@ -12,9 +13,12 @@ abstract class DemandeRepository {
     double? longitude,
   });
 
-  Future<List<Demande>> getMesDemandes();
+  /// Mes demandes (client). Serveur indisponible : la dernière copie enregistrée sur l'appareil,
+  /// avec sa date (#15) ; sans copie, l'échec (`Failure`).
+  Future<Lecture<List<Demande>>> getMesDemandes();
 
-  Future<List<Demande>> getDemandesRecues();
+  /// Demandes reçues (prestataire). Même repli hors ligne que [getMesDemandes].
+  Future<Lecture<List<Demande>>> getDemandesRecues();
 
   Future<Demande> updateStatut({
     required String demandeId,

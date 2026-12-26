@@ -1,3 +1,4 @@
+import '../../../../core/hors_ligne/lecture.dart';
 import '../entities/prestataire_profile.dart';
 
 abstract class ProfileRepository {
@@ -6,8 +7,14 @@ abstract class ProfileRepository {
 
   /// Profil public : seuls les avis révélés par la revue en double aveugle y figurent.
   Future<PrestataireProfile> getProfile(String userId);
-  Future<PrestataireProfile> getMyProfile();
-  Future<PrestataireStats> getMesStats();
+
+  /// Mon profil. Serveur indisponible : la dernière copie enregistrée sur l'appareil, avec sa date
+  /// (#15). Les profils des autres ([getProfile]) ne sont jamais copiés : ils portent l'email et le
+  /// téléphone d'un tiers.
+  Future<Lecture<PrestataireProfile>> getMyProfile();
+
+  /// Mes statistiques (prestataire). Même repli hors ligne que [getMyProfile].
+  Future<Lecture<PrestataireStats>> getMesStats();
   Future<PrestataireProfile> updateProfile({
     String? nom,
     String? telephone,

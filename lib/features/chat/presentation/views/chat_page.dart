@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kartier_mobile/main.dart'; // KColors
 import '../viewmodels/chat_cubit.dart';
+import '../widgets/indicateur_connexion_chat.dart';
 import '../widgets/message_bubble.dart';
 
 class ChatPage extends StatefulWidget {
@@ -65,9 +66,12 @@ class _ChatPageState extends State<ChatPage> {
           children: [
             Text(widget.interlocuteurNom,
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            const Text('En ligne', style: TextStyle(fontSize: 12, color: KColors.success)),
+            // Hors ligne (#15) : d'où viennent les messages affichés. Remplace « En ligne », écrit
+            // en dur, qui ne reposait sur aucune présence réelle.
+            const IndicateurConnexionChat(),
           ],
         ),
+        actions: const [BoutonActualiserChat()],
       ),
       body: BlocConsumer<ChatCubit, ChatState>(
         listener: (context, state) {

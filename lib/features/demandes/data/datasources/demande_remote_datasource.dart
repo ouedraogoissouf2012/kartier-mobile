@@ -30,18 +30,17 @@ class DemandeRemoteDatasource {
     return DemandeModel.fromJson(response.data as Map<String, dynamic>);
   }
 
-  Future<List<DemandeModel>> getMesDemandes() async {
+  /// Corps JSON de mes demandes (liste de `DemandeResponse`), tel que reçu : le dépôt le garde en
+  /// copie locale avant de le décoder (#15).
+  Future<Object?> getMesDemandes() async {
     final response = await _dio.get('/demandes/mes-demandes');
-    return (response.data as List)
-        .map((e) => DemandeModel.fromJson(e as Map<String, dynamic>))
-        .toList();
+    return response.data;
   }
 
-  Future<List<DemandeModel>> getDemandesRecues() async {
+  /// Corps JSON des demandes reçues, tel que reçu (#15).
+  Future<Object?> getDemandesRecues() async {
     final response = await _dio.get('/demandes/recues');
-    return (response.data as List)
-        .map((e) => DemandeModel.fromJson(e as Map<String, dynamic>))
-        .toList();
+    return response.data;
   }
 
   Future<DemandeModel> updateStatut({

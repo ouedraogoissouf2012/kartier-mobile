@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kartier_mobile/core/error/failures.dart';
+import 'package:kartier_mobile/core/hors_ligne/lecture.dart';
 import 'package:kartier_mobile/features/demandes/domain/entities/demande.dart';
 import 'package:kartier_mobile/features/demandes/domain/repositories/demande_repository.dart';
 import 'package:kartier_mobile/features/demandes/presentation/views/mes_demandes_page.dart';
@@ -58,6 +60,48 @@ void main() {
 
     expect(find.textContaining('Erreur'), findsOneWidget);
     expect(find.byType(Card), findsNothing);
+  });
+
+  group('hors ligne (#15)', () {
+    testWidgets('copie locale : la liste, sous l’indicateur « Hors ligne · données du … »', (tester) async {
+      depot
+        ..mesDemandes = [demandeDeTest('dem-1')]
+        ..provenance = DuCache(enregistreLe: DateTime(2026, 12, 25, 18, 30), cause: CauseIndisponibilite.horsLigne);
+
+      await monterPage(tester);
+
+      expect(find.text('Hors ligne · données du 25/12/2026 à 18:30'), findsOneWidget);
+      expect(find.text('Fuite sous l’évier'), findsOneWidget);
+    });
+
+    testWidgets('« Actualiser » relit ; données du serveur : l’indicateur disparaît', (tester) async {
+      depot.provenance = DuCache(enregistreLe: DateTime(2026, 12, 25, 18, 30), cause: CauseIndisponibilite.horsLigne);
+      await monterPage(tester);
+      depot.provenance = const DuServeur();
+
+      await tester.tap(find.text('Actualiser'));
+      await tester.pump();
+
+      expect(depot.nbLecturesMesDemandes, 2);
+      expect(find.textContaining('Hors ligne'), findsNothing);
+    });
+
+    testWidgets('données du serveur : aucun indicateur', (tester) async {
+      depot.mesDemandes = [demandeDeTest('dem-1')];
+
+      await monterPage(tester);
+
+      expect(find.textContaining('Hors ligne'), findsNothing);
+    });
+
+    testWidgets('hors ligne sans copie : le dit simplement, sans détail technique', (tester) async {
+      depot.erreurLecture = const NetworkFailure();
+
+      await monterPage(tester);
+
+      expect(find.text('Erreur : pas de connexion, et aucune demande enregistrée sur l’appareil'), findsOneWidget);
+      expect(find.textContaining('Failure'), findsNothing);
+    });
   });
 
   testWidgets('seule une demande ouverte peut être annulée par le client', (tester) async {

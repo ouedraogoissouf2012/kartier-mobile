@@ -12,14 +12,14 @@ class ChatRemoteDatasource {
 
   // ---- REST ----
 
-  Future<List<MessageModel>> getMessages(String conversationId, {int page = 0}) async {
+  /// Corps JSON de l'historique (liste de `MessageResponse`), tel que reçu : le dépôt le garde
+  /// en copie locale avant de le décoder (#15).
+  Future<Object?> getMessages(String conversationId, {int page = 0}) async {
     final res = await _dio.get(
       '/chat/conversations/$conversationId/messages',
       queryParameters: {'page': page, 'size': 50},
     );
-    return (res.data as List)
-        .map((e) => MessageModel.fromJson(e as Map<String, dynamic>))
-        .toList();
+    return res.data;
   }
 
   Future<MessageModel> sendMessage({
@@ -47,9 +47,10 @@ class ChatRemoteDatasource {
     return res.data as Map<String, dynamic>;
   }
 
-  Future<List<Map<String, dynamic>>> getConversations() async {
+  /// Corps JSON de mes conversations (liste de `ConversationResponse`), tel que reçu (#15).
+  Future<Object?> getConversations() async {
     final res = await _dio.get('/chat/conversations');
-    return (res.data as List).cast<Map<String, dynamic>>();
+    return res.data;
   }
 
   // ---- WebSocket STOMP ----

@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
+import '../../../../core/error/failures.dart';
 import '../../domain/entities/demande_inscription.dart';
 import '../../domain/entities/user.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -82,19 +83,37 @@ class AuthCubit extends Cubit<AuthState> {
         _authRepository = authRepository,
         super(AuthInitial());
 
-  /// Restaure la session si un token valide existe en stockage local.
+  /// Restaure la session si un token existe en stockage local.
+  ///
+  /// Seul un refus du jeton par le serveur (401, 403) ferme la session. Serveur injoignable ou
+  /// réponse inexploitable (#25) : la session est gardée, en mode dégradé, avec l'utilisateur
+  /// enregistré à la connexion (#15) ; sans lui, l'écran de connexion s'affiche mais le jeton est
+  /// gardé, pour un prochain démarrage en ligne.
   Future<void> restoreSession() async {
     final token = await _authRepository.getToken();
     if (token == null) return;
 
     try {
       final user = await _authRepository.getCurrentUser();
-      if (user != null) {
+      if (user != null && !isClosed) {
         emit(AuthAuthenticated(user: user, token: token));
       }
+    } catch (erreur) {
+      if (erreur is UnauthorizedFailure || erreur is ForbiddenFailure) {
+        await _authRepository.logout();
+        return;
+      }
+      final enregistre = await _utilisateurEnregistre();
+      if (enregistre != null && !isClosed) emit(AuthAuthenticated(user: enregistre, token: token));
+    }
+  }
+
+  Future<User?> _utilisateurEnregistre() async {
+    try {
+      return await _authRepository.getUtilisateurEnregistre();
     } catch (_) {
-      // Token expiré ou invalide — on reste sur AuthInitial
-      await _authRepository.logout();
+      // Stockage sécurisé illisible : pas de session hors ligne, l'utilisateur se reconnectera.
+      return null;
     }
   }
 

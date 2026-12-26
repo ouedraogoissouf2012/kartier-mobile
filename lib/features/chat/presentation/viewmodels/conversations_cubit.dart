@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
+import '../../../../core/error/cause_echec_chargement.dart';
+import '../../../../core/hors_ligne/lecture.dart';
 import '../../domain/entities/conversation.dart';
 import '../../domain/repositories/chat_repository.dart';
 
@@ -17,8 +19,12 @@ class ConversationsError    extends ConversationsState {
 
 class ConversationsLoaded extends ConversationsState {
   final List<Conversation> conversations;
-  ConversationsLoaded(this.conversations);
-  @override List<Object?> get props => [conversations];
+
+  /// D'où vient la liste (#15) : copie locale quand le serveur est indisponible.
+  final Provenance provenance;
+
+  ConversationsLoaded(this.conversations, {this.provenance = const DuServeur()});
+  @override List<Object?> get props => [conversations, provenance];
 }
 
 class ConversationsCubit extends Cubit<ConversationsState> {
@@ -26,13 +32,20 @@ class ConversationsCubit extends Cubit<ConversationsState> {
 
   ConversationsCubit(this._repository) : super(ConversationsInitial());
 
+  static const messageEchec = 'Impossible de charger les conversations';
+  static const messageHorsLigne = 'Pas de connexion : aucune conversation enregistrée sur l’appareil';
+
   Future<void> load() async {
     emit(ConversationsLoading());
     try {
-      final conversations = await _repository.getConversations();
-      emit(ConversationsLoaded(conversations));
-    } catch (_) {
-      emit(ConversationsError('Impossible de charger les conversations'));
+      final lecture = await _repository.getConversations();
+      if (isClosed) return;
+      emit(ConversationsLoaded(lecture.donnees, provenance: lecture.provenance));
+    } catch (erreur) {
+      if (isClosed) return;
+      emit(ConversationsError(
+        CauseEchecChargement.depuis(erreur) == CauseEchecChargement.horsLigne ? messageHorsLigne : messageEchec,
+      ));
     }
   }
 }

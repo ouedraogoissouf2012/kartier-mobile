@@ -1,13 +1,21 @@
-import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartier_mobile/core/constants/app_constants.dart';
+import 'package:kartier_mobile/core/error/failures.dart';
+import 'package:kartier_mobile/core/hors_ligne/lecteur_avec_cache.dart';
+import 'package:kartier_mobile/core/hors_ligne/lecture.dart';
 import 'package:kartier_mobile/features/chat/data/datasources/chat_remote_datasource.dart';
 import 'package:kartier_mobile/features/chat/data/models/message_model.dart';
 import 'package:kartier_mobile/features/chat/data/repositories/chat_repository_impl.dart';
+import 'package:kartier_mobile/features/chat/data/services/expediteur_messages_http.dart';
+import 'package:kartier_mobile/features/chat/domain/entities/envoi_message.dart';
+import 'package:kartier_mobile/features/chat/domain/entities/etat_file_envois.dart';
 import 'package:kartier_mobile/features/chat/domain/entities/message.dart';
+import 'package:kartier_mobile/features/chat/domain/services/relais_envois.dart';
 
+import '../../../helpers/cache_lectures_memoire.dart';
 import '../../../helpers/fake_http_client_adapter.dart';
+import '../fakes/fakes_file_envois.dart';
 
 // Corps reproduisant le contrat du backend (MessageResponse, ConversationResponse).
 
@@ -71,10 +79,19 @@ class _DatasourceAvecTempsReelEnregistre extends ChatRemoteDatasource {
   }
 }
 
+Future<void> _laisserFiler() async {
+  for (var i = 0; i < 20; i++) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
+
 void main() {
   late FakeHttpClientAdapter adaptateur;
   late Map<String, String> stockage;
   late _DatasourceAvecTempsReelEnregistre datasource;
+  late CacheLecturesMemoire cache;
+  late FileEnvoisMemoire file;
+  late RelaisEnvois relais;
   late ChatRepositoryImpl depot;
 
   setUp(() {
@@ -82,20 +99,35 @@ void main() {
     stockage = <String, String>{AppConstants.tokenKey: 'jeton-stocke'};
     FlutterSecureStorage.setMockInitialValues(stockage);
     datasource = _DatasourceAvecTempsReelEnregistre(dioDeTest(adaptateur));
-    depot = ChatRepositoryImpl(datasource, const FlutterSecureStorage());
+    cache = CacheLecturesMemoire();
+    file = FileEnvoisMemoire();
+    relais = RelaisEnvois(
+      file: file,
+      expediteur: ExpediteurMessagesHttp(datasource),
+      planificateur: PlanificateurManuel(),
+      reprises: () => const Stream<void>.empty(),
+    );
+    depot = ChatRepositoryImpl(
+      datasource,
+      const FlutterSecureStorage(),
+      lecteur: LecteurAvecCache(cache),
+      relais: relais,
+    );
   });
 
+  tearDown(() => relais.arreter());
+
   group('getConversations', () {
-    test('GET /chat/conversations : décode les conversations, avec ou sans dernier message',
-        () async {
+    test('GET /chat/conversations : décode les conversations, avec ou sans dernier message', () async {
       adaptateur.repondre('GET', '/chat/conversations', corps: [
-        _conversationBackend('conv-1',
-            dernierMessage: _messageBackend('m9', contenu: 'À demain'), demandeId: 'dem-1'),
+        _conversationBackend('conv-1', dernierMessage: _messageBackend('m9', contenu: 'À demain'), demandeId: 'dem-1'),
         _conversationBackend('conv-2'),
       ]);
 
-      final conversations = await depot.getConversations();
+      final lecture = await depot.getConversations();
+      final conversations = lecture.donnees;
 
+      expect(lecture.provenance, const DuServeur());
       expect(conversations.map((c) => c.id), ['conv-1', 'conv-2']);
       final premiere = conversations.first;
       expect(premiere.clientId, 'u-client-1');
@@ -111,10 +143,29 @@ void main() {
     test('interlocuteurNom : le nom de l’autre participant', () async {
       adaptateur.repondre('GET', '/chat/conversations', corps: [_conversationBackend('conv-1')]);
 
-      final conversation = (await depot.getConversations()).single;
+      final conversation = (await depot.getConversations()).donnees.single;
 
       expect(conversation.interlocuteurNom('u-client-1'), 'Awa Koné');
       expect(conversation.interlocuteurNom('u-presta-1'), 'Yao Kouassi');
+    });
+
+    test('hors ligne : la copie de la dernière lecture réussie, avec sa date (#15)', () async {
+      adaptateur.repondre('GET', '/chat/conversations', corps: [_conversationBackend('conv-1')]);
+      await depot.getConversations();
+      adaptateur.couperReseau('GET', '/chat/conversations');
+
+      final lecture = await depot.getConversations();
+
+      expect(lecture.donnees.single.id, 'conv-1');
+      expect(lecture.donnees.single.prestataireNom, 'Awa Koné');
+      expect(lecture.provenance,
+          DuCache(enregistreLe: instantCopieDeTest, cause: CauseIndisponibilite.horsLigne));
+    });
+
+    test('hors ligne sans copie : NetworkFailure', () async {
+      adaptateur.couperReseau('GET', '/chat/conversations');
+
+      await expectLater(depot.getConversations(), throwsA(isA<NetworkFailure>()));
     });
   });
 
@@ -124,14 +175,12 @@ void main() {
 
       final conversation = await depot.openConversation(prestataireId: 'u-presta-1');
 
-      expect(adaptateur.derniere('POST', '/chat/conversations').queryParameters,
-          {'prestataireId': 'u-presta-1'});
+      expect(adaptateur.derniere('POST', '/chat/conversations').queryParameters, {'prestataireId': 'u-presta-1'});
       expect(conversation.id, 'conv-1');
     });
 
     test('rattache la demande quand elle est fournie', () async {
-      adaptateur.repondre('POST', '/chat/conversations',
-          corps: _conversationBackend('conv-1', demandeId: 'dem-1'));
+      adaptateur.repondre('POST', '/chat/conversations', corps: _conversationBackend('conv-1', demandeId: 'dem-1'));
 
       await depot.openConversation(prestataireId: 'u-presta-1', demandeId: 'dem-1');
 
@@ -145,7 +194,7 @@ void main() {
       adaptateur.repondre('GET', '/chat/conversations/conv-1/messages',
           corps: [_messageBackend('m1'), _messageBackend('m2', contenu: 'Ça marche')]);
 
-      final messages = await depot.getMessages('conv-1', page: 2);
+      final messages = (await depot.getMessages('conv-1', page: 2)).donnees;
 
       expect(adaptateur.derniere('GET', '/chat/conversations/conv-1/messages').queryParameters,
           {'page': 2, 'size': 50});
@@ -172,46 +221,96 @@ void main() {
             }),
       ]);
 
-      final messages = await depot.getMessages('conv-1');
+      final messages = (await depot.getMessages('conv-1')).donnees;
 
       expect(messages.single.contenu, 'Message vocal (0:12)');
     });
 
-    test('accès refusé (403) : l’erreur est propagée', () async {
+    test('accès refusé (403) : ForbiddenFailure, jamais masqué par une copie', () async {
+      adaptateur.repondre('GET', '/chat/conversations/conv-1/messages', corps: [_messageBackend('m1')]);
+      await depot.getMessages('conv-1');
       adaptateur.repondre('GET', '/chat/conversations/conv-1/messages', statut: 403, corps: {'status': 403});
 
-      await expectLater(
-        depot.getMessages('conv-1'),
-        throwsA(isA<DioException>().having((e) => e.response?.statusCode, 'statut', 403)),
-      );
+      await expectLater(depot.getMessages('conv-1'), throwsA(isA<ForbiddenFailure>()));
+    });
+
+    test('hors ligne : la copie de cette conversation (et de cette page) seulement', () async {
+      adaptateur.repondre('GET', '/chat/conversations/conv-1/messages', corps: [_messageBackend('m1')]);
+      await depot.getMessages('conv-1');
+      adaptateur
+        ..couperReseau('GET', '/chat/conversations/conv-1/messages')
+        ..couperReseau('GET', '/chat/conversations/conv-2/messages');
+
+      final lecture = await depot.getMessages('conv-1');
+
+      expect(lecture.donnees.single.id, 'm1');
+      expect(lecture.depuisLeCache, isTrue);
+      await expectLater(depot.getMessages('conv-2'), throwsA(isA<NetworkFailure>()));
+      await expectLater(depot.getMessages('conv-1', page: 1), throwsA(isA<NetworkFailure>()));
+      expect(cache.entrees.keys, [ChatRepositoryImpl.cleMessages('conv-1', 0)]);
     });
   });
 
-  group('sendMessage', () {
-    test('POST /chat/messages avec la conversation et le contenu, renvoie le message créé',
-        () async {
+  group('sendMessage : file d’envoi (#15)', () {
+    test('dépose le message ; la file le poste (POST /chat/messages) et le livre', () async {
       adaptateur.repondre('POST', '/chat/messages', statut: 201, corps: _messageBackend('m5'));
+      await relais.demarrer();
+      final livres = <ChatMessage>[];
+      depot.messagesLivres('conv-1').listen(livres.add);
 
-      final message = await depot.sendMessage(conversationId: 'conv-1', contenu: 'Bonjour');
+      await depot.sendMessage(conversationId: 'conv-1', contenu: 'Bonjour');
+      await _laisserFiler();
 
-      expect(adaptateur.derniere('POST', '/chat/messages').data,
-          {'conversationId': 'conv-1', 'contenu': 'Bonjour'});
-      expect(message.id, 'm5');
+      expect(adaptateur.derniere('POST', '/chat/messages').data, {'conversationId': 'conv-1', 'contenu': 'Bonjour'});
+      expect(livres.single.id, 'm5');
+      expect(file.disque, isEmpty);
     });
 
-    test('hors ligne : l’erreur est propagée', () async {
+    test('hors ligne : le message reste dans la file, à envoyer, réseau annoncé indisponible', () async {
       adaptateur.couperReseau('POST', '/chat/messages');
+      await relais.demarrer();
+      final etats = <EtatFileEnvois>[];
+      depot.suivreEnvois('conv-1').listen(etats.add);
 
-      await expectLater(
-        depot.sendMessage(conversationId: 'conv-1', contenu: 'Bonjour'),
-        throwsA(isA<DioException>()),
-      );
+      await depot.sendMessage(conversationId: 'conv-1', contenu: 'Bonjour', dejaVus: {'m1'});
+      await _laisserFiler();
+
+      final envoi = etats.last.envois.single;
+      expect(envoi.etat, EtatEnvoi.aEnvoyer);
+      expect(envoi.contenu, 'Bonjour');
+      expect(envoi.dejaVus, {'m1'});
+      expect(etats.last.reseauIndisponible, isTrue);
+      expect(file.enregistres.single.contenu, 'Bonjour');
+    });
+
+    test('abandonner, renvoyer et confirmer passent par la file', () async {
+      adaptateur.repondre('POST', '/chat/messages', statut: 500, corps: {'status': 500});
+      await relais.demarrer();
+      await depot.sendMessage(conversationId: 'conv-1', contenu: 'un');
+      await _laisserFiler();
+      final id = file.enregistres.single.idLocal;
+      expect(file.enregistres.single.etat, EtatEnvoi.nonConfirme);
+
+      adaptateur.repondre('POST', '/chat/messages', statut: 201, corps: _messageBackend('m5'));
+      await depot.renvoyer(id);
+      await _laisserFiler();
+      expect(file.disque, isEmpty);
+
+      adaptateur.repondre('POST', '/chat/messages', statut: 500, corps: {'status': 500});
+      await depot.sendMessage(conversationId: 'conv-1', contenu: 'deux');
+      await _laisserFiler();
+      await depot.confirmerEnvois({file.enregistres.single.idLocal});
+      expect(file.disque, isEmpty);
+
+      await depot.sendMessage(conversationId: 'conv-1', contenu: 'trois');
+      await _laisserFiler();
+      await depot.abandonnerEnvoi(file.enregistres.single.idLocal);
+      expect(file.disque, isEmpty);
     });
   });
 
   group('temps réel', () {
-    test('connectRealtime s’authentifie avec le jeton stocké et convertit les messages reçus',
-        () async {
+    test('connectRealtime s’authentifie avec le jeton stocké et convertit les messages reçus', () async {
       final recus = <ChatMessage>[];
 
       depot.connectRealtime(conversationId: 'conv-1', onMessage: recus.add);

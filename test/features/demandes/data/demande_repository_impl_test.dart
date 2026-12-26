@@ -1,10 +1,14 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kartier_mobile/core/error/failures.dart';
+import 'package:kartier_mobile/core/hors_ligne/lecteur_avec_cache.dart';
+import 'package:kartier_mobile/core/hors_ligne/lecture.dart';
 import 'package:kartier_mobile/features/demandes/data/datasources/demande_remote_datasource.dart';
 import 'package:kartier_mobile/features/demandes/data/repositories/demande_repository_impl.dart';
 import 'package:kartier_mobile/features/demandes/domain/entities/demande.dart';
 import 'package:kartier_mobile/features/services/domain/entities/service_offert.dart';
 
+import '../../../helpers/cache_lectures_memoire.dart';
 import '../../../helpers/fake_http_client_adapter.dart';
 
 /// DemandeResponse telle que le backend la renvoie.
@@ -37,11 +41,13 @@ Map<String, dynamic> _demandeBackend(
 
 void main() {
   late FakeHttpClientAdapter adaptateur;
+  late CacheLecturesMemoire cache;
   late DemandeRepositoryImpl depot;
 
   setUp(() {
     adaptateur = FakeHttpClientAdapter();
-    depot = DemandeRepositoryImpl(DemandeRemoteDatasource(dioDeTest(adaptateur)));
+    cache = CacheLecturesMemoire();
+    depot = DemandeRepositoryImpl(DemandeRemoteDatasource(dioDeTest(adaptateur)), lecteur: LecteurAvecCache(cache));
   });
 
   group('createDemande', () {
@@ -108,8 +114,10 @@ void main() {
       adaptateur.repondre('GET', '/demandes/mes-demandes',
           corps: [_demandeBackend('dem-1', statut: 'EN_COURS'), _demandeBackend('dem-2')]);
 
-      final demandes = await depot.getMesDemandes();
+      final lecture = await depot.getMesDemandes();
+      final demandes = lecture.donnees;
 
+      expect(lecture.provenance, const DuServeur());
       expect(demandes.map((d) => d.id), ['dem-1', 'dem-2']);
       final premiere = demandes.first;
       expect(premiere.statut, StatutDemande.enCours);
@@ -126,7 +134,7 @@ void main() {
     test('getDemandesRecues : GET /demandes/recues', () async {
       adaptateur.repondre('GET', '/demandes/recues', corps: [_demandeBackend('dem-3')]);
 
-      final demandes = await depot.getDemandesRecues();
+      final demandes = (await depot.getDemandesRecues()).donnees;
 
       expect(demandes.single.id, 'dem-3');
     });
@@ -135,16 +143,55 @@ void main() {
       adaptateur.repondre('GET', '/demandes/recues',
           corps: [_demandeBackend('dem-3')..['latitude'] = 5..['longitude'] = -4]);
 
-      final demande = (await depot.getDemandesRecues()).single;
+      final demande = (await depot.getDemandesRecues()).donnees.single;
 
       expect(demande.latitude, 5.0);
       expect(demande.longitude, -4.0);
     });
 
-    test('hors ligne : l’erreur est propagée', () async {
+    test('hors ligne sans copie : NetworkFailure', () async {
       adaptateur.couperReseau('GET', '/demandes/mes-demandes');
 
-      await expectLater(depot.getMesDemandes(), throwsA(isA<DioException>()));
+      await expectLater(depot.getMesDemandes(), throwsA(isA<NetworkFailure>()));
+    });
+
+    test('hors ligne : la copie de la dernière lecture réussie, décodée à l’identique, avec sa date (#15)',
+        () async {
+      adaptateur.repondre('GET', '/demandes/mes-demandes', corps: [_demandeBackend('dem-1', statut: 'EN_COURS')]);
+      await depot.getMesDemandes();
+      adaptateur.couperReseau('GET', '/demandes/mes-demandes');
+
+      final lecture = await depot.getMesDemandes();
+
+      final demande = lecture.donnees.single;
+      expect(demande.id, 'dem-1');
+      expect(demande.statut, StatutDemande.enCours);
+      expect(demande.latitude, 5.3599);
+      expect(demande.createdAt, DateTime(2026, 12, 24, 8, 15));
+      expect(lecture.provenance, DuCache(enregistreLe: instantCopieDeTest, cause: CauseIndisponibilite.horsLigne));
+    });
+
+    test('copies séparées : mes demandes et demandes reçues ne se remplacent pas', () async {
+      adaptateur
+        ..repondre('GET', '/demandes/mes-demandes', corps: [_demandeBackend('dem-1')])
+        ..repondre('GET', '/demandes/recues', corps: [_demandeBackend('dem-2')]);
+      await depot.getMesDemandes();
+      await depot.getDemandesRecues();
+      adaptateur
+        ..couperReseau('GET', '/demandes/mes-demandes')
+        ..couperReseau('GET', '/demandes/recues');
+
+      expect((await depot.getMesDemandes()).donnees.single.id, 'dem-1');
+      expect((await depot.getDemandesRecues()).donnees.single.id, 'dem-2');
+      expect(cache.entrees.keys.toSet(), {DemandeRepositoryImpl.cleMesDemandes, DemandeRepositoryImpl.cleDemandesRecues});
+    });
+
+    test('rôle refusé (403) : ForbiddenFailure, jamais masqué par une copie', () async {
+      adaptateur.repondre('GET', '/demandes/recues', corps: [_demandeBackend('dem-2')]);
+      await depot.getDemandesRecues();
+      adaptateur.repondre('GET', '/demandes/recues', statut: 403, corps: {'status': 403});
+
+      await expectLater(depot.getDemandesRecues(), throwsA(isA<ForbiddenFailure>()));
     });
   });
 

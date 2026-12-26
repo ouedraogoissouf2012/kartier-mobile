@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../domain/entities/message.dart';
+import '../../domain/entities/message_en_attente.dart';
+import 'statut_envoi.dart';
 
 class MessageBubble extends StatelessWidget {
   final ChatMessage message;
@@ -73,15 +75,20 @@ class MessageBubble extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    time,
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: isMine
-                          ? theme.colorScheme.onPrimary.withValues(alpha: 0.7)
-                          : theme.colorScheme.onSurfaceVariant,
+                  // Message pas encore confirmé par le serveur (#15) : son état d'envoi à la place de
+                  // l'heure.
+                  if (message case final MessageEnAttente enAttente)
+                    StatutEnvoi(message: enAttente, couleur: theme.colorScheme.onPrimary)
+                  else
+                    Text(
+                      time,
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: isMine
+                            ? theme.colorScheme.onPrimary.withValues(alpha: 0.7)
+                            : theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),

@@ -22,6 +22,7 @@ import 'package:kartier_mobile/features/auth/presentation/widgets/bandeau_erreur
 import 'package:kartier_mobile/features/auth/presentation/widgets/hero_auth.dart';
 import 'package:kartier_mobile/main.dart';
 
+import '../../../helpers/donnees_locales_memoire.dart';
 import '../../../helpers/erreurs_reseau.dart';
 import '../../../helpers/fake_http_client_adapter.dart';
 import '../fakes/fake_auth_repository.dart';
@@ -453,7 +454,7 @@ void main() {
           'timestamp': '2026-12-25T10:00:00',
         });
       final cubitReel = _cubitSur(
-        AuthRepositoryImpl(AuthRemoteDatasource(dioDeTest(adaptateur)), const FlutterSecureStorage()),
+        AuthRepositoryImpl(AuthRemoteDatasource(dioDeTest(adaptateur)), const FlutterSecureStorage(), donneesLocales: DonneesLocalesMemoire()),
       );
       addTearDown(cubitReel.close);
       await monterPage(tester, avecCubit: cubitReel);
@@ -477,7 +478,7 @@ void main() {
         ..repondre('POST', '/auth/register',
             statut: 500, corps: {'status': 500, 'message': 'Une erreur interne est survenue'});
       final cubitReel = _cubitSur(
-        AuthRepositoryImpl(AuthRemoteDatasource(dioDeTest(adaptateur)), const FlutterSecureStorage()),
+        AuthRepositoryImpl(AuthRemoteDatasource(dioDeTest(adaptateur)), const FlutterSecureStorage(), donneesLocales: DonneesLocalesMemoire()),
       );
       addTearDown(cubitReel.close);
       await monterPage(tester, avecCubit: cubitReel);
@@ -495,7 +496,7 @@ void main() {
       final adaptateur = FakeHttpClientAdapter()
         ..repondre('POST', '/auth/register', statut: 201, corps: authResponseBackend(role: 'CLIENT'));
       final cubitReel = _cubitSur(
-        AuthRepositoryImpl(AuthRemoteDatasource(dioDeTest(adaptateur)), const FlutterSecureStorage()),
+        AuthRepositoryImpl(AuthRemoteDatasource(dioDeTest(adaptateur)), const FlutterSecureStorage(), donneesLocales: DonneesLocalesMemoire()),
       );
       addTearDown(cubitReel.close);
       await monterPage(tester, avecCubit: cubitReel);
