@@ -6,8 +6,16 @@ import '../core/constants/app_constants.dart';
 import '../features/auth/presentation/viewmodels/auth_cubit.dart';
 import '../features/auth/presentation/views/login_page.dart';
 import '../features/auth/presentation/views/register_page.dart';
+import '../core/plateforme/reglages_application.dart';
 import '../features/chat/domain/repositories/chat_repository.dart';
+import '../features/chat/domain/repositories/message_vocal_repository.dart';
+import '../features/chat/domain/services/enregistreur_vocal.dart';
+import '../features/chat/domain/services/fichiers_vocaux.dart';
+import '../features/chat/domain/services/lecteur_audio.dart';
+import '../features/chat/domain/services/minuteur.dart';
 import '../features/chat/presentation/viewmodels/chat_cubit.dart';
+import '../features/chat/presentation/viewmodels/enregistrement_vocal_cubit.dart';
+import '../features/chat/presentation/viewmodels/lecture_vocale_cubit.dart';
 import '../features/chat/presentation/views/chat_page.dart';
 import '../features/home/presentation/views/home_page.dart';
 import '../features/kyc/presentation/viewmodels/verification_identite_cubit.dart';
@@ -117,12 +125,33 @@ class AppRouter {
             final authState = _authCubit.state;
             final currentUserId =
                 authState is AuthAuthenticated ? authState.user.id : '';
-            return BlocProvider(
-              create: (_) => ChatCubit(
-                repository: getIt<ChatRepository>(),
-                conversationId: convId,
-                currentUserId: currentUserId,
-              ),
+            return MultiBlocProvider(
+              providers: [
+                BlocProvider(
+                  create: (_) => ChatCubit(
+                    repository: getIt<ChatRepository>(),
+                    conversationId: convId,
+                    currentUserId: currentUserId,
+                  ),
+                ),
+                // Messages vocaux (#13) : un enregistreur et un lecteur propres à la conversation.
+                BlocProvider(
+                  create: (_) => EnregistrementVocalCubit(
+                    conversationId: convId,
+                    enregistreur: getIt<EnregistreurVocal>(),
+                    depot: getIt<MessageVocalRepository>(),
+                    minuteur: getIt<Minuteur>(),
+                    reglages: getIt<ReglagesApplication>(),
+                  ),
+                ),
+                BlocProvider(
+                  create: (_) => LectureVocaleCubit(
+                    lecteur: getIt<LecteurAudio>(),
+                    depot: getIt<MessageVocalRepository>(),
+                    fichiers: getIt<FichiersVocaux>(),
+                  ),
+                ),
+              ],
               child: ChatPage(
                 conversationId: convId,
                 interlocuteurNom: interlocuteurNom,

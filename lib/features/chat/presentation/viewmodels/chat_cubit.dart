@@ -91,6 +91,16 @@ class ChatCubit extends Cubit<ChatState> {
     }
   }
 
+  /// Ajoute un message que l'utilisateur vient d'envoyer par un autre canal que [sendMessage] (message
+  /// vocal, #13). Part de l'état courant ; sans effet si le message est déjà affiché (écho temps réel
+  /// arrivé avant la réponse de l'envoi) ou si la conversation n'est pas chargée.
+  void ajouterMessage(ChatMessage message) {
+    final courant = state;
+    if (isClosed || courant is! ChatLoaded) return;
+    if (courant.messages.any((m) => m.id == message.id)) return;
+    emit(courant.copyWith(messages: [...courant.messages, message]));
+  }
+
   @override
   Future<void> close() {
     _repository.disconnect();

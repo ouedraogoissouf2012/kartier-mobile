@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'core/theme/couleurs_statut.dart';
 import 'core/theme/theme_cubit.dart';
 import 'features/auth/presentation/viewmodels/auth_cubit.dart';
+import 'features/chat/domain/services/fichiers_vocaux.dart';
 import 'injection/injection.dart';
 import 'router/app_router.dart';
 
@@ -80,6 +81,10 @@ void main() async {
   final prefs = await SharedPreferences.getInstance();
   await configureDependencies();
   getIt.registerSingleton<ThemeCubit>(ThemeCubit(prefs));
+  // Messages vocaux (#13) : restes d'une session interrompue (enregistrement abandonné, écoutes
+  // téléchargées) effacés du cache privé. Sans attendre : un enregistrement demandé entre-temps attend
+  // la fin de la purge, et une purge qui échoue n'empêche rien.
+  getIt<FichiersVocaux>().purger().ignore();
   runApp(const KartierApp());
 }
 
