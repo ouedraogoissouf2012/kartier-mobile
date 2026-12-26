@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../trust_score/presentation/viewmodels/trust_score_cubit.dart';
+import '../../../trust_score/presentation/widgets/badge_trust_score.dart';
 import '../../domain/entities/prestataire_profile.dart';
 import '../formatage_profil.dart';
 
-/// En-tête du profil prestataire : avatar, nom, quartier, avis révélés et badge « Compte
-/// vérifié », sur un dégradé des conteneurs primaire et secondaire du thème (même langage
+/// En-tête du profil prestataire : avatar, nom, quartier, avis révélés, badge du Trust Score et
+/// badge « Compte vérifié », sur un dégradé des conteneurs primaire et secondaire du thème (même langage
 /// visuel que `HeroAuth`). Les textes sont en `onSurface`, lisibles (≥ 4,5:1) sur tout le
 /// dégradé dans les deux thèmes.
 class EnteteProfil extends StatelessWidget {
@@ -96,6 +97,7 @@ class EnteteProfil extends StatelessWidget {
                             nbEvaluations: profil.nbEvaluations,
                           ),
                         ),
+                        const BadgeTrustScoreProfil(),
                         const BadgeCompteVerifie(),
                       ],
                     ),
@@ -106,6 +108,23 @@ class EnteteProfil extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Badge du Trust Score (#10), affiché dès que le score est lu, qu'il soit calculé ou non :
+/// ni pendant sa lecture, ni s'il a échoué (la carte « Score de confiance » dit alors
+/// pourquoi). Jamais un niveau sans score lu.
+class BadgeTrustScoreProfil extends StatelessWidget {
+  const BadgeTrustScoreProfil({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<TrustScoreCubit, TrustScoreState>(
+      builder: (context, etat) => switch (etat) {
+        TrustScoreLoaded(:final trustScore) => BadgeTrustScore(apercu: trustScore.apercu),
+        _ => const SizedBox.shrink(),
+      },
     );
   }
 }

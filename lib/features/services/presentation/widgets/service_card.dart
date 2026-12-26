@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../trust_score/presentation/widgets/badge_trust_score.dart';
 import '../../domain/entities/service_offert.dart';
 import '../../../../main.dart' show KColors;
 
@@ -11,6 +12,7 @@ class ServiceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final trustScore = service.prestataireTrustScore;
 
     return GestureDetector(
       onTap: onTap,
@@ -184,6 +186,13 @@ class ServiceCard extends StatelessWidget {
                       ),
                     ],
                   ),
+
+                  // Trust Score du prestataire (#10), reçu avec le résultat : aucun badge
+                  // quand la réponse n'en dit rien.
+                  if (trustScore != null) ...[
+                    const SizedBox(height: 12),
+                    BadgeTrustScore(apercu: trustScore),
+                  ],
                 ],
               ),
             ),

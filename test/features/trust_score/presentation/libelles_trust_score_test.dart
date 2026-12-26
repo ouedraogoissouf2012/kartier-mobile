@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kartier_mobile/features/trust_score/domain/entities/apercu_trust_score.dart';
+import 'package:kartier_mobile/features/trust_score/domain/entities/niveau_confiance.dart';
 import 'package:kartier_mobile/features/trust_score/domain/entities/trust_score.dart';
 import 'package:kartier_mobile/features/trust_score/presentation/libelles_trust_score.dart';
 
@@ -130,6 +132,47 @@ void main() {
     test('score lu « sur 100 », ou absence de score', () {
       expect(LibellesTrustScore.jauge(72), 'Score de confiance : 72 sur 100');
       expect(LibellesTrustScore.jauge(null), 'Score de confiance : pas encore de score');
+    });
+  });
+
+  group('niveau de confiance (badge, #10)', () {
+    test('chaque niveau a son libellé', () {
+      expect(NiveauConfiance.values.map(LibellesTrustScore.niveau), [
+        'Confiance faible',
+        'Confiance moyenne',
+        'Confiance élevée',
+      ]);
+    });
+
+    test('badge : niveau puis score sur 100, le point médian jamais en début de ligne', () {
+      expect(LibellesTrustScore.badge(ApercuTrustScore.calcule(85)), 'Confiance élevée · 85/100');
+      expect(LibellesTrustScore.badge(ApercuTrustScore.calcule(70)), 'Confiance moyenne · 70/100');
+      expect(LibellesTrustScore.badge(ApercuTrustScore.calcule(40)), 'Confiance moyenne · 40/100');
+      expect(LibellesTrustScore.badge(ApercuTrustScore.calcule(39)), 'Confiance faible · 39/100');
+      expect(LibellesTrustScore.badge(ApercuTrustScore.calcule(0)), 'Confiance faible · 0/100');
+    });
+
+    test('badge sans score : dit honnêtement, ni 0 ni niveau inventé', () {
+      expect(LibellesTrustScore.badge(const ApercuTrustScore.nonCalcule()), 'Pas encore de score');
+    });
+
+    test('badge pour les lecteurs d’écran : score « sur 100 », puis le niveau', () {
+      expect(LibellesTrustScore.badgeSemantique(ApercuTrustScore.calcule(85)),
+          'Score de confiance : 85 sur 100, confiance élevée');
+      expect(LibellesTrustScore.badgeSemantique(ApercuTrustScore.calcule(63)),
+          'Score de confiance : 63 sur 100, confiance moyenne');
+      expect(LibellesTrustScore.badgeSemantique(ApercuTrustScore.calcule(12)),
+          'Score de confiance : 12 sur 100, confiance faible');
+      expect(LibellesTrustScore.badgeSemantique(const ApercuTrustScore.nonCalcule()),
+          'Score de confiance : pas encore de score');
+    });
+
+    test('repères : les seuils du domaine, présentés comme une lecture du score', () {
+      expect(
+        LibellesTrustScore.reperesNiveaux,
+        'Lecture du score : confiance faible en dessous de 40, moyenne de 40 à 70, '
+        'élevée au-delà de 70.',
+      );
     });
   });
 }

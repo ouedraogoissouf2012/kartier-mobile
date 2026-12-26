@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kartier_mobile/core/error/failures.dart';
+import 'package:kartier_mobile/core/theme/couleurs_statut.dart';
 import 'package:kartier_mobile/features/profile/data/datasources/profile_remote_datasource.dart';
 import 'package:kartier_mobile/features/profile/data/repositories/profile_repository_impl.dart';
 import 'package:kartier_mobile/features/profile/presentation/viewmodels/profile_cubit.dart';
@@ -15,6 +16,7 @@ import 'package:kartier_mobile/features/profile/presentation/widgets/entete_prof
 import 'package:kartier_mobile/features/trust_score/data/datasources/trust_score_remote_datasource.dart';
 import 'package:kartier_mobile/features/trust_score/data/repositories/trust_score_repository_impl.dart';
 import 'package:kartier_mobile/features/trust_score/presentation/viewmodels/trust_score_cubit.dart';
+import 'package:kartier_mobile/features/trust_score/presentation/widgets/badge_trust_score.dart';
 import 'package:kartier_mobile/features/trust_score/presentation/widgets/section_trust_score.dart';
 import 'package:kartier_mobile/main.dart';
 
@@ -295,6 +297,75 @@ void main() {
 
       expect(find.bySemanticsLabel('Compte vérifié par l’équipe Kartier'), findsOneWidget);
       poignee.dispose();
+    });
+  });
+
+  group('badge du Trust Score (#10)', () {
+    Finder badgeEntete() =>
+        find.descendant(of: find.byType(EnteteProfil), matching: find.byType(BadgeTrustScore));
+
+    testWidgets('en-tête : niveau et score du Trust Score lu', (tester) async {
+      await monter(tester);
+
+      expect(badgeEntete(), findsOneWidget);
+      expect(dansEntete('Confiance élevée · 85/100'), findsOneWidget);
+    });
+
+    testWidgets('score moyen : son niveau', (tester) async {
+      depotTrustScore.reponse = trustScoreCalcule(score: 63, verifie: false);
+      await monter(tester);
+
+      expect(dansEntete('Confiance moyenne · 63/100'), findsOneWidget);
+    });
+
+    testWidgets('nouveau prestataire : « Pas encore de score », ni 0 ni niveau', (tester) async {
+      depotTrustScore.reponse = trustScoreNonCalcule();
+      await monter(tester);
+
+      expect(dansEntete('Pas encore de score'), findsOneWidget);
+      expect(
+        find.descendant(of: find.byType(EnteteProfil), matching: find.textContaining('Confiance')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('absent pendant la lecture du score, puis affiché', (tester) async {
+      depotTrustScore.lectureRetenue = Completer<void>();
+      await monter(tester, lectureRetenue: true);
+
+      expect(badgeEntete(), findsNothing);
+
+      depotTrustScore.lectureRetenue!.complete();
+      await tester.pumpAndSettle();
+      expect(dansEntete('Confiance élevée · 85/100'), findsOneWidget);
+    });
+
+    testWidgets('absent si le Trust Score est en échec : aucun niveau sans score', (tester) async {
+      depotTrustScore.erreur = const NetworkFailure();
+      await monter(tester);
+
+      expect(badgeEntete(), findsNothing);
+    });
+
+    testWidgets('annoncé aux lecteurs d’écran : score sur 100, puis niveau', (tester) async {
+      final poignee = tester.ensureSemantics();
+      await monter(tester);
+
+      expect(find.bySemanticsLabel('Score de confiance : 85 sur 100, confiance élevée'), findsOneWidget);
+      poignee.dispose();
+    });
+
+    testWidgets('repères de lecture des niveaux dans la carte « Score de confiance »', (tester) async {
+      await monter(tester, hauteur: 3000);
+
+      expect(
+        find.descendant(
+          of: find.byType(SectionTrustScore),
+          matching: find.text('Lecture du score : confiance faible en dessous de 40, moyenne de 40 à 70, '
+              'élevée au-delà de 70.'),
+        ),
+        findsOneWidget,
+      );
     });
   });
 
@@ -587,6 +658,18 @@ void main() {
           find.descendant(of: find.byType(BadgeCompteVerifie), matching: find.byIcon(Icons.verified_rounded)),
         );
         expect(contraste(iconeBadge.color!, fondPastille), greaterThanOrEqualTo(3), reason: 'icône du badge');
+        // Le badge du Trust Score a son propre fond, celui du statut de son niveau.
+        final badge = find.descendant(of: find.byType(EnteteProfil), matching: find.byType(BadgeTrustScore));
+        final fondBadge = (tester
+                .widget<DecoratedBox>(find.descendant(of: badge, matching: find.byType(DecoratedBox)))
+                .decoration as BoxDecoration)
+            .color!;
+        expect(fondBadge, CouleursStatut.de(theme).fondSucces, reason: 'score 85 : confiance élevée');
+        expect(
+          contraste(couleurDuTexte(tester, dansEntete('Confiance élevée · 85/100')), fondBadge),
+          greaterThanOrEqualTo(4.5),
+          reason: 'texte du badge du Trust Score',
+        );
       });
 
       testWidgets('thème $nom : cibles tactiles ≥ 48 dp et toutes libellées (profil public)',

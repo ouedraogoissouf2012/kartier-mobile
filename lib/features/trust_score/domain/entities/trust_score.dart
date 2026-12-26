@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import 'apercu_trust_score.dart';
+
 /// Le score a-t-il pu être calculé ? Un prestataire sans historique suffisant n'a pas de
 /// score : ni bon, ni mauvais.
 enum StatutTrustScore { calcule, nonCalcule }
@@ -85,6 +87,12 @@ class TrustScore extends Equatable {
   final List<FacteurTrustScore> facteurs;
 
   bool get estCalcule => statut == StatutTrustScore.calcule;
+
+  /// Le score seul, pour un badge (#10).
+  ApercuTrustScore get apercu => switch (score) {
+        final int valeur => ApercuTrustScore.calcule(valeur),
+        null => const ApercuTrustScore.nonCalcule(),
+      };
 
   FacteurTrustScore? facteur(CritereTrustScore critere) =>
       facteurs.where((f) => f.critere == critere).firstOrNull;

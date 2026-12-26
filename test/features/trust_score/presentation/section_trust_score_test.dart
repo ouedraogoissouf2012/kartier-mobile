@@ -14,6 +14,9 @@ import '../../../helpers/accessibilite.dart';
 import '../fakes/fake_trust_score_repository.dart';
 import '../fakes/trust_scores_exemples.dart';
 
+const _reperes =
+    'Lecture du score : confiance faible en dessous de 40, moyenne de 40 à 70, élevée au-delà de 70.';
+
 void main() {
   late FakeTrustScoreRepository depot;
   late TrustScoreCubit cubit;
@@ -123,6 +126,23 @@ void main() {
       poignee.dispose();
     });
 
+    testWidgets('repères des niveaux du badge, sous l’explication : une lecture du score',
+        (tester) async {
+      await monter(tester);
+      await charger(tester);
+
+      final reperes = find.text(_reperes);
+      expect(reperes, findsOneWidget);
+      expect(
+        tester.getTopLeft(reperes).dy,
+        greaterThan(tester.getBottomLeft(find.textContaining('Calculé sur 70')).dy),
+      );
+      expect(
+        tester.getBottomLeft(reperes).dy,
+        lessThan(tester.getTopLeft(find.text('Ce qui compose le score')).dy),
+      );
+    });
+
     testWidgets('barres de progression pour les seuls critères mesurés (hors vérification)',
         (tester) async {
       await monter(tester);
@@ -165,6 +185,7 @@ void main() {
       expect(find.text('Aucune donnée pour l’instant'), findsNWidgets(2));
       expect(find.text('Pas encore vérifié'), findsOneWidget);
       expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(find.text(_reperes), findsNothing, reason: 'aucun niveau à lire sans score');
       poignee.dispose();
     });
   });
@@ -233,7 +254,7 @@ void main() {
         final jauge = peintre(tester);
         expect(jauge.couleurValeur, theme.colorScheme.onPrimaryContainer, reason: 'jeton du thème');
         expect(contraste(jauge.couleurValeur, fond), greaterThanOrEqualTo(3));
-        for (final texte in ['85', '/ 100', 'Note des clients', '81,3 / 100 · 4 avis', 'poids 30 %']) {
+        for (final texte in ['85', '/ 100', 'Note des clients', '81,3 / 100 · 4 avis', 'poids 30 %', _reperes]) {
           expect(contraste(couleurDuTexte(tester, find.text(texte)), fond), greaterThanOrEqualTo(4.5),
               reason: texte);
         }

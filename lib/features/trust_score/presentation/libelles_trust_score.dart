@@ -1,3 +1,5 @@
+import '../domain/entities/apercu_trust_score.dart';
+import '../domain/entities/niveau_confiance.dart';
 import '../domain/entities/trust_score.dart';
 
 /// Textes du Trust Score présentés à l'utilisateur. Ils disent ce que le serveur a mesuré, et
@@ -56,6 +58,33 @@ abstract final class LibellesTrustScore {
   static String jauge(int? score) => score == null
       ? 'Score de confiance : pas encore de score'
       : 'Score de confiance : $score sur 100';
+
+  static String niveau(NiveauConfiance niveau) => switch (niveau) {
+        NiveauConfiance.faible => 'Confiance faible',
+        NiveauConfiance.moyen => 'Confiance moyenne',
+        NiveauConfiance.eleve => 'Confiance élevée',
+      };
+
+  /// Texte du badge (#10) : le niveau, puis le score dont il est la lecture
+  /// (« Confiance élevée · 85/100 ») ; sans score, ni niveau ni chiffre.
+  static String badge(ApercuTrustScore apercu) => switch ((apercu.score, apercu.niveau)) {
+        (final int score, final NiveauConfiance niveau) =>
+          '${LibellesTrustScore.niveau(niveau)}$_insecable· $score/100',
+        _ => 'Pas encore de score',
+      };
+
+  /// Le badge pour les lecteurs d'écran : le score « sur 100 », puis le niveau.
+  static String badgeSemantique(ApercuTrustScore apercu) => switch ((apercu.score, apercu.niveau)) {
+        (final int score, final NiveauConfiance niveau) =>
+          '${jauge(score)}, ${LibellesTrustScore.niveau(niveau).toLowerCase()}',
+        _ => jauge(null),
+      };
+
+  /// Seuils des niveaux, dits comme une lecture du score : le serveur ne publie aucun niveau.
+  static String get reperesNiveaux =>
+      'Lecture du score : confiance faible en dessous de ${NiveauConfiance.scoreMinMoyen}, '
+      'moyenne de ${NiveauConfiance.scoreMinMoyen} à ${NiveauConfiance.scoreMaxMoyen}, '
+      'élevée au-delà de ${NiveauConfiance.scoreMaxMoyen}.';
 
   /// Nombre d'observations avec son unité, accordée (le singulier vaut pour 0 et 1).
   static String _observations(CritereTrustScore critere, int nombre) {
