@@ -83,7 +83,12 @@ class ChatRepositoryImpl implements ChatRepository {
       dernierMessage: dernierMsg != null
           ? MessageModel.fromJson(dernierMsg as Map<String, dynamic>).toDomain()
           : null,
-      createdAt: DateTime.parse(json['createdAt'] as String),
+      createdAt: switch (json['createdAt']) {
+        // Le serveur ne renvoie pas la date d'une conversation qu'il vient de créer (#21).
+        null => null,
+        final String date => DateTime.parse(date),
+        final autre => throw FormatException('createdAt illisible', autre),
+      },
     );
   }
 }

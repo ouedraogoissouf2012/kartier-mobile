@@ -168,6 +168,41 @@ void main() {
 
       await expectLater(depot.openConversation(prestataireId: 'u-presta-1'), throwsA(isA<ServerFailure>()));
     });
+
+    // Mesuré sur le vrai jar (main 2e83d8a, e2e de #21) : à la CRÉATION, le serveur renvoie `"createdAt": null`
+    // (`@CreationTimestamp` n'est rempli qu'à l'écriture en base, après la construction de la réponse). Le premier
+    // « Contacter » échouait donc, alors que la conversation était bien créée.
+    test('conversation tout juste créée : date encore inconnue (createdAt null), la conversation est rendue', () async {
+      adaptateur.repondre('POST', '/chat/conversations', corps: {..._conversationBackend('conv-1'), 'createdAt': null});
+
+      final conversation = await depot.openConversation(prestataireId: 'u-presta-1');
+
+      expect(conversation.id, 'conv-1');
+      expect(conversation.prestataireNom, 'Awa Koné');
+      expect(conversation.createdAt, isNull);
+    });
+
+    test('date de création absente de la réponse : inconnue, la conversation est rendue', () async {
+      adaptateur.repondre('POST', '/chat/conversations', corps: Map.of(_conversationBackend('conv-1'))..remove('createdAt'));
+
+      final conversation = await depot.openConversation(prestataireId: 'u-presta-1');
+
+      expect(conversation.createdAt, isNull);
+    });
+
+    test('conversation retrouvée : sa date de création est lue', () async {
+      adaptateur.repondre('POST', '/chat/conversations', corps: _conversationBackend('conv-1'));
+
+      final conversation = await depot.openConversation(prestataireId: 'u-presta-1');
+
+      expect(conversation.createdAt, DateTime(2026, 12, 24, 9));
+    });
+
+    test('date de création illisible (ni texte ni null) : erreur de format, jamais une date inventée', () async {
+      adaptateur.repondre('POST', '/chat/conversations', corps: {..._conversationBackend('conv-1'), 'createdAt': 42});
+
+      await expectLater(depot.openConversation(prestataireId: 'u-presta-1'), throwsA(isA<FormatException>()));
+    });
   });
 
   group('getMessages', () {
