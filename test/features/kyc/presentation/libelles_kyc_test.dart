@@ -116,6 +116,8 @@ void main() {
         'choisissez-en une autre.',
       );
       expect(LibellesKyc.echecPhoto(const PhotoTropGrande(largeur: 9248, hauteur: 6936)), contains('(64 Mpx)'));
+      // 7500 × 7000 = 52,5 Mpx : arrondi au plus proche, pas tronqué.
+      expect(LibellesKyc.echecPhoto(const PhotoTropGrande(largeur: 7500, hauteur: 7000)), contains('(53 Mpx)'));
     });
   });
 

@@ -73,6 +73,7 @@ void main() {
       ('statut inconnu', dossierBackend(statut: 'EXPIRED')),
       ('statut en minuscules', dossierBackend(statut: 'pending', typeDocument: 'JPEG', soumisLe: soumisLeBackend)),
       ('format inconnu', dossierBackend(statut: 'PENDING', typeDocument: 'GIF', soumisLe: soumisLeBackend)),
+      ('rien soumis avec un format inconnu', dossierBackend(typeDocument: 'GIF')),
       ('date mal écrite', dossierBackend(statut: 'PENDING', typeDocument: 'JPEG', soumisLe: '24/12/2026')),
       ('motif qui n’est pas un texte', {...dossierRefuseBackend(), 'motifRefus': 42}),
       // Combinaisons que le serveur ne produit pas (DossierKyc du backend : soumettre, decider).

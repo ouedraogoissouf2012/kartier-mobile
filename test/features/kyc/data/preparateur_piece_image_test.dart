@@ -142,6 +142,19 @@ void main() {
       expect(_estRouge(relue.getPixel(2, 2)), isTrue, reason: '${relue.getPixel(2, 2)}');
     });
 
+    test('transparence posée sur blanc, même si l’image annonce un autre fond (bKGD d’un PNG)', () {
+      final decodee = img.Image(width: 8, height: 8, numChannels: 4)
+        ..backgroundColor = img.ColorRgb8(0, 0, 0);
+      img.fill(decodee, color: img.ColorRgba8(0, 0, 0, 0));
+
+      final normalisee = normaliserPhoto(decodee, _petit);
+
+      expect(normalisee.numChannels, 3);
+      expect(normalisee.hasAlpha, isFalse);
+      expect(_estBlanc(normalisee.getPixel(4, 4)), isTrue, reason: '${normalisee.getPixel(4, 4)}');
+      expect(_estBlanc(_relire(preparerPieceIdentite(img.encodePng(decodee), _petit)).getPixel(4, 4)), isTrue);
+    });
+
     test('PNG à palette : converti en JPEG lisible', () {
       final palette = img.quantize(imageAvecRepere(60, 40), numberOfColors: 4);
 
