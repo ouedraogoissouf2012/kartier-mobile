@@ -32,7 +32,8 @@ class StatutEnvoi extends StatelessWidget {
       children: [
         ExcludeSemantics(child: Icon(icone, size: 14, color: couleur)),
         const SizedBox(width: 4),
-        Text(texte, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: couleur)),
+        // Souple : en grand texte, l'état passe à la ligne au lieu de déborder de la bulle.
+        Flexible(child: Text(texte, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: couleur))),
       ],
     );
     if (!LibellesEnvoi.demandeUneDecision(etat)) return ligne;
