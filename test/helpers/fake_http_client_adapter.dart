@@ -20,6 +20,11 @@ class FakeHttpClientAdapter implements HttpClientAdapter {
     _reponses[_cle(methode, chemin)] = _ReponseProgrammee(statut: statut, corps: corps);
   }
 
+  /// Programme une réponse réellement vide (ni corps ni `Content-Type`), comme un 204 de Spring.
+  void repondreSansCorps(String methode, String chemin, {int statut = 204}) {
+    _reponses[_cle(methode, chemin)] = _ReponseProgrammee.sansCorps(statut: statut);
+  }
+
   /// Simule une absence de réseau pour `methode chemin`.
   void couperReseau(String methode, String chemin) {
     _reponses[_cle(methode, chemin)] = const _ReponseProgrammee.horsLigne();
@@ -43,6 +48,7 @@ class FakeHttpClientAdapter implements HttpClientAdapter {
       throw StateError('Requête non programmée : ${options.method} ${options.path}');
     }
     if (reponse.horsLigne) throw erreurHorsLigne(options);
+    if (reponse.sansCorps) return ResponseBody.fromString('', reponse.statut);
     return ResponseBody.fromString(
       jsonEncode(reponse.corps),
       reponse.statut,
@@ -62,13 +68,22 @@ class _ReponseProgrammee {
   final int statut;
   final Object? corps;
   final bool horsLigne;
+  final bool sansCorps;
 
-  const _ReponseProgrammee({required this.statut, this.corps}) : horsLigne = false;
+  const _ReponseProgrammee({required this.statut, this.corps})
+      : horsLigne = false,
+        sansCorps = false;
+
+  const _ReponseProgrammee.sansCorps({required this.statut})
+      : corps = null,
+        horsLigne = false,
+        sansCorps = true;
 
   const _ReponseProgrammee.horsLigne()
       : statut = 0,
         corps = null,
-        horsLigne = true;
+        horsLigne = true,
+        sansCorps = false;
 }
 
 /// Un client Dio configuré comme celui d'`ApiClient` (baseUrl) mais branché sur
