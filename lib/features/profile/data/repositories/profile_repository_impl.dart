@@ -1,3 +1,6 @@
+import 'package:dio/dio.dart';
+
+import '../../../../core/network/failure_depuis_dio.dart';
 import '../../domain/entities/prestataire_profile.dart';
 import '../../domain/repositories/profile_repository.dart';
 import '../../../services/domain/entities/service_offert.dart';
@@ -8,16 +11,24 @@ class ProfileRepositoryImpl implements ProfileRepository {
 
   const ProfileRepositoryImpl(this._remote);
 
-  @override
-  Future<PrestataireProfile> getProfile(String userId) async {
-    final data = await _remote.getProfile(userId);
-    return _mapProfile(data);
-  }
+  // Les trois lectures de la page profil (#7) échouent avec une Failure typée, pour que la page
+  // distingue l'absence de réseau. La mise à jour et l'évaluation propagent encore des
+  // DioException : leur conversion relève de #30.
 
   @override
-  Future<PrestataireProfile> getMyProfile() async {
-    final data = await _remote.getMyProfile();
-    return _mapProfile(data);
+  Future<PrestataireProfile> getProfile(String userId) =>
+      _lire(() async => _mapProfile(await _remote.getProfile(userId)));
+
+  @override
+  Future<PrestataireProfile> getMyProfile() =>
+      _lire(() async => _mapProfile(await _remote.getMyProfile()));
+
+  Future<T> _lire<T>(Future<T> Function() lecture) async {
+    try {
+      return await lecture();
+    } on DioException catch (erreur) {
+      throw failureDepuisDio(erreur);
+    }
   }
 
   @override
@@ -37,16 +48,16 @@ class ProfileRepositoryImpl implements ProfileRepository {
   }
 
   @override
-  Future<PrestataireStats> getMesStats() async {
-    final data = await _remote.getMesStats();
-    return PrestataireStats(
-      totalDemandes: data['totalDemandes'] as int? ?? 0,
-      demandesAcceptees: data['demandesAcceptees'] as int? ?? 0,
-      demandesTerminees: data['demandesTerminees'] as int? ?? 0,
-      demandesRefusees: data['demandesRefusees'] as int? ?? 0,
-      tauxAcceptation: data['tauxAcceptation'] as int? ?? 0,
-    );
-  }
+  Future<PrestataireStats> getMesStats() => _lire(() async {
+        final data = await _remote.getMesStats();
+        return PrestataireStats(
+          totalDemandes: data['totalDemandes'] as int? ?? 0,
+          demandesAcceptees: data['demandesAcceptees'] as int? ?? 0,
+          demandesTerminees: data['demandesTerminees'] as int? ?? 0,
+          demandesRefusees: data['demandesRefusees'] as int? ?? 0,
+          tauxAcceptation: data['tauxAcceptation'] as int? ?? 0,
+        );
+      });
 
   @override
   Future<void> submitEvaluation({

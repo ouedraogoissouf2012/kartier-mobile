@@ -20,6 +20,8 @@ import '../features/demandes/presentation/views/create_demande_page.dart';
 import '../features/demandes/presentation/views/mes_demandes_page.dart';
 import '../features/demandes/presentation/views/demandes_recues_page.dart';
 import '../features/services/domain/entities/service_offert.dart';
+import '../features/trust_score/domain/repositories/trust_score_repository.dart';
+import '../features/trust_score/presentation/viewmodels/trust_score_cubit.dart';
 import '../injection/injection.dart';
 
 class AppRouter {
@@ -67,8 +69,11 @@ class AppRouter {
           path: '/profile/:userId',
           builder: (_, state) {
             final userId = state.pathParameters['userId']!;
-            return BlocProvider(
-              create: (_) => ProfileCubit(getIt<ProfileRepository>()),
+            return MultiBlocProvider(
+              providers: [
+                BlocProvider(create: (_) => ProfileCubit(getIt<ProfileRepository>())),
+                BlocProvider(create: (_) => TrustScoreCubit(getIt<TrustScoreRepository>())),
+              ],
               child: PrestataireProfilePage(prestataireId: userId),
             );
           },

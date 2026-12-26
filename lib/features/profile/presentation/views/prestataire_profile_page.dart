@@ -1,14 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../../../core/error/cause_echec_chargement.dart';
+import '../../../trust_score/presentation/viewmodels/trust_score_cubit.dart';
+import '../../../trust_score/presentation/widgets/section_trust_score.dart';
 import '../../domain/entities/prestataire_profile.dart';
 import '../viewmodels/profile_cubit.dart';
-import '../widgets/rating_bar.dart';
-import '../widgets/service_item_tile.dart';
+import '../widgets/barre_actions_profil.dart';
+import '../widgets/entete_profil.dart';
+import '../widgets/etat_echec_profil.dart';
 import '../widgets/evaluation_card.dart';
+import '../widgets/service_item_tile.dart';
+import '../widgets/statistiques_prestataire.dart';
 
+/// Profil d'un prestataire : en-tête, Trust Score, services et avis révélés ; actions
+/// « Contacter » et « Faire une demande » sur un profil public ; statistiques, modification
+/// et demandes reçues sur mon propre profil.
+///
+/// Attend un [ProfileCubit] et un [TrustScoreCubit] fournis par l'appelant (routeur, onglet de
+/// l'accueil). Le Trust Score est lu à part : son échec n'empêche pas d'afficher le profil.
 class PrestataireProfilePage extends StatefulWidget {
   final String prestataireId;
+
+  /// Mon propre profil, affiché dans un onglet de l'accueil (qui a déjà sa barre de titre).
   final bool isOwnProfile;
 
   const PrestataireProfilePage({
@@ -25,347 +40,190 @@ class _PrestataireProfilePageState extends State<PrestataireProfilePage> {
   @override
   void initState() {
     super.initState();
-    widget.isOwnProfile
-        ? context.read<ProfileCubit>().loadMyProfile()
-        : context.read<ProfileCubit>().loadProfile(widget.prestataireId);
+    _chargerProfil();
+    context.read<TrustScoreCubit>().charger(widget.prestataireId);
   }
+
+  void _chargerProfil() {
+    final profil = context.read<ProfileCubit>();
+    widget.isOwnProfile ? profil.loadMyProfile() : profil.loadProfile(widget.prestataireId);
+  }
+
+  /// Relit le profil, et le Trust Score s'il avait échoué lui aussi (sinon il est conservé).
+  void _reessayer() {
+    _chargerProfil();
+    final trustScore = context.read<TrustScoreCubit>();
+    if (trustScore.state is TrustScoreError) trustScore.recharger();
+  }
+
+  void _contacter() => context.push('/chat/new', extra: widget.prestataireId);
+
+  void _demander(PrestataireProfile profil) => context.push('/demandes/creer', extra: {
+        'prestataireId': widget.prestataireId,
+        'prestataireNom': profil.nom,
+      });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final monProfil = widget.isOwnProfile;
 
     return Scaffold(
+      appBar: monProfil ? null : AppBar(title: const Text('Profil prestataire')),
       body: BlocBuilder<ProfileCubit, ProfileState>(
-        builder: (context, state) {
-          if (state is ProfileLoading || state is ProfileInitial) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          if (state is ProfileError) {
-            return Center(child: Text(state.message));
-          }
-
-          if (state is ProfileLoaded) {
-            final p = state.profile;
-
-            return CustomScrollView(
-              slivers: [
-                // En-tête avec photo et nom
-                SliverAppBar(
-                  expandedHeight: 220,
-                  pinned: true,
-                  flexibleSpace: FlexibleSpaceBar(
-                    background: _ProfileHeader(
-                      nom: p.nom,
-                      photoUrl: p.photoUrl,
-                      quartierNom: p.quartierNom,
-                    ),
-                  ),
-                  actions: widget.isOwnProfile
-                      ? [
-                          IconButton(
-                            icon: const Icon(Icons.edit),
-                            onPressed: () => context.push('/profile/edit'),
-                          )
-                        ]
-                      : [
-                          IconButton(
-                            icon: const Icon(Icons.star_outline),
-                            tooltip: 'Évaluer',
-                            onPressed: () => _showEvaluationDialog(context, p.id),
-                          ),
-                        ],
-                ),
-
-                // Note moyenne
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      children: [
-                        RatingBar(note: p.noteMoyenne ?? 0),
-                        const SizedBox(width: 8),
-                        Text(p.noteMoyenneLabel,
-                            style: theme.textTheme.bodyMedium),
-                      ],
-                    ),
-                  ),
-                ),
-
-                // Stats (uniquement sur le profil personnel)
-                if (widget.isOwnProfile && state.stats != null)
-                  SliverToBoxAdapter(
-                    child: _StatsSection(stats: state.stats!),
-                  ),
-
-                // Services proposés
-                if (p.services.isNotEmpty) ...[
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Text('Services proposés',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold)),
-                    ),
-                  ),
-                  SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (_, i) => ServiceItemTile(service: p.services[i]),
-                      childCount: p.services.length,
-                    ),
-                  ),
-                ],
-
-                // Évaluations
-                if (p.evaluations.isNotEmpty) ...[
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                      child: Text('Avis clients',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold)),
-                    ),
-                  ),
-                  SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (_, i) => EvaluationCard(eval: p.evaluations[i]),
-                      childCount: p.evaluations.length,
-                    ),
-                  ),
-                ],
-
-                const SliverToBoxAdapter(child: SizedBox(height: 24)),
-              ],
-            );
-          }
-
-          return const SizedBox.shrink();
+        builder: (context, etat) => switch (etat) {
+          ProfileLoaded(:final profile, :final stats) => _ProfilCharge(
+              profil: profile,
+              stats: stats,
+              monProfil: monProfil,
+            ),
+          ProfileLoadError(:final cause) => EtatEchecProfil(cause: cause, onReessayer: _reessayer),
+          ProfileError() =>
+            EtatEchecProfil(cause: CauseEchecChargement.inconnue, onReessayer: _reessayer),
+          _ => const Center(
+              child: CircularProgressIndicator(semanticsLabel: 'Chargement du profil'),
+            ),
         },
       ),
-      // Boutons d'action
-      floatingActionButton: widget.isOwnProfile
+      bottomNavigationBar: monProfil
+          ? null
+          : BlocBuilder<ProfileCubit, ProfileState>(
+              builder: (context, etat) => etat is ProfileLoaded
+                  ? BarreActionsProfil(
+                      onContacter: _contacter,
+                      onDemander: () => _demander(etat.profile),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+      floatingActionButton: monProfil
           ? FloatingActionButton.extended(
               heroTag: 'fab_recues',
               onPressed: () => context.push('/demandes/recues'),
               icon: const Icon(Icons.inbox_outlined),
               label: const Text('Demandes reçues'),
             )
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                FloatingActionButton.small(
-                  heroTag: 'fab_chat',
-                  onPressed: () => context.push(
-                    '/chat/new',
-                    extra: widget.prestataireId,
-                  ),
-                  tooltip: 'Contacter',
-                  child: const Icon(Icons.chat_bubble_outline),
-                ),
-                const SizedBox(height: 8),
-                FloatingActionButton.extended(
-                  heroTag: 'fab_demande',
-                  onPressed: () {
-                    final state = context.read<ProfileCubit>().state;
-                    final nom = state is ProfileLoaded ? state.profile.nom : null;
-                    context.push('/demandes/creer', extra: {
-                      'prestataireId':  widget.prestataireId,
-                      'prestataireNom': nom,
-                    });
-                  },
-                  icon: const Icon(Icons.send_outlined),
-                  label: const Text('Faire une demande'),
-                ),
+          : null,
+    );
+  }
+}
+
+class _ProfilCharge extends StatelessWidget {
+  const _ProfilCharge({required this.profil, required this.stats, required this.monProfil});
+
+  final PrestataireProfile profil;
+  final PrestataireStats? stats;
+  final bool monProfil;
+
+  static const _marges = EdgeInsets.symmetric(horizontal: 16);
+
+  @override
+  Widget build(BuildContext context) {
+    final statistiques = stats;
+
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: EnteteProfil(
+            profil: profil,
+            onModifier: monProfil ? () => context.push('/profile/edit') : null,
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+          sliver: SliverList.list(
+            children: [
+              const SectionTrustScore(),
+              if (statistiques != null) ...[
+                const SizedBox(height: 16),
+                StatistiquesPrestataire(stats: statistiques),
               ],
-            ),
-    );
-  }
-
-  void _showEvaluationDialog(BuildContext ctx, String evalueId) {
-    int selectedNote = 5;
-    final commentaireCtrl = TextEditingController();
-
-    showDialog(
-      context: ctx,
-      builder: (_) => StatefulBuilder(
-        builder: (context, setStateDlg) => AlertDialog(
-          title: const Text('Évaluer ce prestataire'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              RatingBar(
-                note: selectedNote.toDouble(),
-                interactive: true,
-                onChanged: (n) => setStateDlg(() => selectedNote = n),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: commentaireCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Commentaire (optionnel)',
-                  border: OutlineInputBorder(),
-                ),
-                maxLines: 3,
-              ),
             ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Annuler'),
-            ),
-            FilledButton(
-              onPressed: () {
-                Navigator.pop(context);
-                ctx.read<ProfileCubit>().submitEvaluation(
-                  evalueId: evalueId,
-                  note: selectedNote,
-                  commentaire: commentaireCtrl.text.trim().isEmpty
-                      ? null
-                      : commentaireCtrl.text.trim(),
-                );
-              },
-              child: const Text('Envoyer'),
-            ),
-          ],
         ),
-      ),
-    );
-  }
-}
-
-class _StatsSection extends StatelessWidget {
-  final PrestataireStats stats;
-  const _StatsSection({required this.stats});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Mes statistiques',
-              style: theme.textTheme.titleMedium
-                  ?.copyWith(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(child: _StatCard(label: 'Demandes', value: '${stats.totalDemandes}', icon: Icons.inbox_outlined)),
-              const SizedBox(width: 8),
-              Expanded(child: _StatCard(label: 'Acceptées', value: '${stats.demandesAcceptees}', icon: Icons.check_circle_outline, color: Colors.green)),
-              const SizedBox(width: 8),
-              Expanded(child: _StatCard(label: 'Terminées', value: '${stats.demandesTerminees}', icon: Icons.task_alt, color: Colors.blue)),
-            ],
+        const _TitreSection(titre: 'Services proposés'),
+        if (profil.services.isEmpty)
+          const _SectionVide(texte: 'Aucun service proposé pour l’instant.')
+        else
+          SliverPadding(
+            padding: _marges,
+            sliver: SliverList.separated(
+              itemCount: profil.services.length,
+              itemBuilder: (_, i) => ServiceItemTile(service: profil.services[i]),
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+            ),
           ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(child: _StatCard(label: 'Refusées', value: '${stats.demandesRefusees}', icon: Icons.cancel_outlined, color: Colors.red)),
-              const SizedBox(width: 8),
-              Expanded(
-                flex: 2,
-                child: _StatCard(
-                  label: "Taux d'acceptation",
-                  value: '${stats.tauxAcceptation}%',
-                  icon: Icons.percent,
-                  color: stats.tauxAcceptation >= 70 ? Colors.green : Colors.orange,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  final String label;
-  final String value;
-  final IconData icon;
-  final Color? color;
-
-  const _StatCard({required this.label, required this.value, required this.icon, this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final c = color ?? theme.colorScheme.primary;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: c.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: c.withValues(alpha: 0.3)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 18, color: c),
-          const SizedBox(height: 4),
-          Text(value, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, color: c)),
-          Text(label, style: theme.textTheme.labelSmall?.copyWith(color: Colors.grey.shade600)),
-        ],
-      ),
-    );
-  }
-}
-
-class _ProfileHeader extends StatelessWidget {
-  final String nom;
-  final String? photoUrl;
-  final String? quartierNom;
-
-  const _ProfileHeader({required this.nom, this.photoUrl, this.quartierNom});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            theme.colorScheme.primary,
-            theme.colorScheme.primary.withValues(alpha: 0.7),
-          ],
+        // Réalisations (portfolio, photos avant / après) : emplacement réservé ici, entre les
+        // services et les avis. Le backend n'expose aucune photo de réalisation : rien n'est
+        // affiché tant qu'aucune source n'existe (#7, issue backend à créer).
+        const _TitreSection(
+          titre: 'Avis clients',
+          precision: 'Un avis n’est publié qu’une fois que le client et le prestataire se sont '
+              'notés, ou à la fin du délai de notation.',
         ),
-      ),
-      child: SafeArea(
+        if (profil.evaluations.isEmpty)
+          const _SectionVide(texte: 'Aucun avis publié pour l’instant.')
+        else
+          SliverPadding(
+            padding: _marges,
+            sliver: SliverList.separated(
+              itemCount: profil.evaluations.length,
+              itemBuilder: (_, i) => EvaluationCard(eval: profil.evaluations[i]),
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+            ),
+          ),
+        // Place laissée au bouton flottant « Demandes reçues » sur mon profil.
+        SliverToBoxAdapter(child: SizedBox(height: monProfil ? 96 : 24)),
+      ],
+    );
+  }
+}
+
+class _TitreSection extends StatelessWidget {
+  const _TitreSection({required this.titre, this.precision});
+
+  final String titre;
+  final String? precision;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final texte = precision;
+
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(16, 28, 16, 12),
+      sliver: SliverToBoxAdapter(
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SizedBox(height: 40),
-            CircleAvatar(
-              radius: 44,
-              backgroundImage: photoUrl != null ? NetworkImage(photoUrl!) : null,
-              backgroundColor: theme.colorScheme.primaryContainer,
-              child: photoUrl == null
-                  ? Text(nom[0].toUpperCase(),
-                      style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold))
-                  : null,
-            ),
-            const SizedBox(height: 12),
-            Text(nom,
-                style: const TextStyle(
-                    fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white)),
-            if (quartierNom != null) ...[
+            Semantics(header: true, child: Text(titre, style: theme.textTheme.titleLarge)),
+            if (texte != null) ...[
               const SizedBox(height: 4),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.place_outlined, color: Colors.white70, size: 16),
-                  const SizedBox(width: 4),
-                  Text(quartierNom!,
-                      style: const TextStyle(color: Colors.white70, fontSize: 13)),
-                ],
+              Text(
+                texte,
+                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurface),
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionVide extends StatelessWidget {
+  const _SectionVide({required this.texte});
+
+  final String texte;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return SliverPadding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      sliver: SliverToBoxAdapter(
+        child: Text(
+          texte,
+          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurface),
         ),
       ),
     );
