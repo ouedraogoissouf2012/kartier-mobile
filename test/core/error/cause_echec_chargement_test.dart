@@ -18,6 +18,14 @@ void main() {
       expect(CauseEchecChargement.depuis(const UnauthorizedFailure()), CauseEchecChargement.inconnue);
     });
 
+    // Typées depuis #11 (400, 403, 409) : le classement des écrans existants ne change pas. Un écran
+    // qui veut les distinguer le fait lui-même (revue d'une demande : 403 traité comme introuvable).
+    test('ValidationFailure, ForbiddenFailure, ConflictFailure : inconnue, comme avant leur typage', () {
+      expect(CauseEchecChargement.depuis(const ValidationFailure('note')), CauseEchecChargement.inconnue);
+      expect(CauseEchecChargement.depuis(const ForbiddenFailure()), CauseEchecChargement.inconnue);
+      expect(CauseEchecChargement.depuis(const ConflictFailure('déjà fait')), CauseEchecChargement.inconnue);
+    });
+
     test('erreur qui n’est pas une Failure (réponse inattendue, bug) : inconnue', () {
       expect(CauseEchecChargement.depuis(const FormatException('corps HTML')),
           CauseEchecChargement.inconnue);

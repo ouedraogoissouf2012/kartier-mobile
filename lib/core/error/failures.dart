@@ -23,3 +23,35 @@ class UnauthorizedFailure extends Failure {
 class NotFoundFailure extends Failure {
   const NotFoundFailure(super.message);
 }
+
+/// 403 : le serveur refuse l'accès (ressource d'un autre utilisateur, rôle insuffisant).
+/// Réessayer ne changerait rien.
+class ForbiddenFailure extends Failure {
+  const ForbiddenFailure() : super('Accès refusé');
+}
+
+/// Refus motivé du serveur : [motif] est l'explication qu'il destine à l'utilisateur (le
+/// `message` d'un `ErrorResponse` du backend), absente si la réponse n'en porte pas de lisible.
+/// Sans motif, [message] ne garde que le statut HTTP, jamais le corps brut de la réponse.
+abstract class RefusMotiveFailure extends Failure {
+  const RefusMotiveFailure(this.motif, int statut) : super(motif ?? 'Réponse HTTP $statut');
+
+  final String? motif;
+
+  @override
+  List<Object> get props {
+    final motif = this.motif;
+    return [message, if (motif != null) motif];
+  }
+}
+
+/// 400 : le serveur refuse la saisie (valeur hors bornes, texte trop long…).
+class ValidationFailure extends RefusMotiveFailure {
+  const ValidationFailure([String? motif]) : super(motif, 400);
+}
+
+/// 409 : l'état de la ressource sur le serveur ne permet pas l'opération (déjà faite, délai
+/// écoulé…). L'écran relit alors l'état du serveur, qui fait autorité.
+class ConflictFailure extends RefusMotiveFailure {
+  const ConflictFailure([String? motif]) : super(motif, 409);
+}
