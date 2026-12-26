@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../domain/entities/prestataire_profile.dart';
+import '../formatage_profil.dart';
 import 'rating_bar.dart';
 
+/// Un avis révélé : auteur, date, note (étoiles et écrite) et commentaire éventuel.
 class EvaluationCard extends StatelessWidget {
   final Evaluation eval;
 
@@ -10,50 +12,64 @@ class EvaluationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: Card(
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: Colors.grey.shade200),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 16,
+    final theme = Theme.of(context);
+    final couleurs = theme.colorScheme;
+    final textes = theme.textTheme;
+    final commentaire = eval.commentaire;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                ExcludeSemantics(
+                  // `onSurface` sur `surfaceContainerHighest` : lisible dans les deux thèmes, ce
+                  // que `onSecondaryContainer` n'assure pas en sombre (≈ 3,6:1).
+                  child: CircleAvatar(
+                    radius: 18,
+                    backgroundColor: couleurs.surfaceContainerHighest,
                     child: Text(
-                      eval.evaluateurNom.isNotEmpty
-                          ? eval.evaluateurNom[0].toUpperCase()
-                          : '?',
-                      style: const TextStyle(fontSize: 12),
+                      FormatageProfil.initialesDe(eval.evaluateurNom),
+                      style: textes.labelLarge?.copyWith(color: couleurs.onSurface),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(eval.evaluateurNom,
-                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(eval.evaluateurNom, style: textes.titleSmall),
+                      Text(
+                        DateFormat('dd/MM/yyyy').format(eval.createdAt),
+                        style: textes.bodySmall?.copyWith(color: couleurs.onSurface),
+                      ),
+                    ],
                   ),
-                  Text(
-                    DateFormat('dd/MM/yyyy').format(eval.createdAt),
-                    style: const TextStyle(fontSize: 12, color: Colors.grey),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              RatingBar(note: eval.note.toDouble()),
-              if (eval.commentaire != null && eval.commentaire!.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Text(eval.commentaire!,
-                    style: Theme.of(context).textTheme.bodySmall),
+                ),
               ],
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                RatingBar(note: eval.note.toDouble()),
+                Text(
+                  '${eval.note}/5',
+                  semanticsLabel: 'Note : ${eval.note} sur 5',
+                  style: textes.labelLarge?.copyWith(color: couleurs.onSurface),
+                ),
+              ],
+            ),
+            if (commentaire != null && commentaire.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(commentaire, style: textes.bodyMedium?.copyWith(color: couleurs.onSurface)),
             ],
-          ),
+          ],
         ),
       ),
     );

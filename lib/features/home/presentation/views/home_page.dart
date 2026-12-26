@@ -15,6 +15,8 @@ import '../../../profile/presentation/views/prestataire_profile_page.dart';
 import '../../../services/domain/usecases/search_services_usecase.dart';
 import '../../../services/presentation/viewmodels/search_cubit.dart';
 import '../../../services/presentation/views/search_page.dart';
+import '../../../trust_score/domain/repositories/trust_score_repository.dart';
+import '../../../trust_score/presentation/viewmodels/trust_score_cubit.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../injection/injection.dart';
 
@@ -219,8 +221,11 @@ class _HomePageScaffold extends StatelessWidget {
               create: (_) => ConversationsCubit(getIt<ChatRepository>())..load(),
               child: _MessagesTab(currentUserId: userId),
             ),
-            BlocProvider(
-              create: (_) => ProfileCubit(getIt<ProfileRepository>()),
+            MultiBlocProvider(
+              providers: [
+                BlocProvider(create: (_) => ProfileCubit(getIt<ProfileRepository>())),
+                BlocProvider(create: (_) => TrustScoreCubit(getIt<TrustScoreRepository>())),
+              ],
               child: isPrestataire
                   ? PrestataireProfilePage(prestataireId: userId, isOwnProfile: true)
                   : const _ClientProfileTab(),

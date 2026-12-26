@@ -56,9 +56,4 @@ class PrestataireProfile {
     required this.services,
     required this.evaluations,
   });
-
-  String get noteMoyenneLabel {
-    if (noteMoyenne == null || nbEvaluations == 0) return 'Pas encore noté';
-    return '${noteMoyenne!.toStringAsFixed(1)} / 5 ($nbEvaluations avis)';
-  }
 }
