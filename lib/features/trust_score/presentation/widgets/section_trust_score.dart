@@ -80,6 +80,16 @@ class _Score extends StatelessWidget {
           textAlign: TextAlign.center,
           style: textes.bodyMedium?.copyWith(color: theme.colorScheme.onSurface),
         ),
+        // Les niveaux du badge (#10) sont une lecture du score par l'application : leurs
+        // seuils sont dits là où le score s'explique.
+        if (trustScore.estCalcule) ...[
+          const SizedBox(height: 8),
+          Text(
+            LibellesTrustScore.reperesNiveaux,
+            textAlign: TextAlign.center,
+            style: textes.bodySmall?.copyWith(color: theme.colorScheme.onSurface),
+          ),
+        ],
         const SizedBox(height: 20),
         const Divider(),
         const SizedBox(height: 16),
