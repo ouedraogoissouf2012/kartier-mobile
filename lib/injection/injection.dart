@@ -21,6 +21,9 @@ import '../features/services/domain/usecases/search_services_usecase.dart';
 import '../features/demandes/data/datasources/demande_remote_datasource.dart';
 import '../features/demandes/data/repositories/demande_repository_impl.dart';
 import '../features/demandes/domain/repositories/demande_repository.dart';
+import '../features/notifications/data/datasources/notification_remote_datasource.dart';
+import '../features/notifications/data/repositories/notification_repository_impl.dart';
+import '../features/notifications/domain/repositories/notification_repository.dart';
 import '../features/trust_score/data/datasources/trust_score_remote_datasource.dart';
 import '../features/trust_score/data/repositories/trust_score_repository_impl.dart';
 import '../features/trust_score/domain/repositories/trust_score_repository.dart';
@@ -83,6 +86,14 @@ Future<void> configureDependencies() async {
   );
   getIt.registerFactory<ProfileRepository>(
     () => ProfileRepositoryImpl(getIt()),
+  );
+
+  // ── Notifications ─────────────────────────────────────────────────────────
+  getIt.registerFactory<NotificationRemoteDatasource>(
+    () => NotificationRemoteDatasource(getIt<ApiClient>().dio),
+  );
+  getIt.registerFactory<NotificationRepository>(
+    () => NotificationRepositoryImpl(getIt()),
   );
 
   // ── Trust Score ───────────────────────────────────────────────────────────
