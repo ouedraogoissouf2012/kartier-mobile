@@ -56,8 +56,11 @@ abstract final class LibellesPertinence {
   /// Points apportés au score, au dixième : « 26,3 pts sur 35 ».
   static String points(MesureCritereMatching mesure) => '${_dixieme(mesure.points)} pts sur ${mesure.poids}';
 
-  static String pointsSemantique(MesureCritereMatching mesure) =>
-      '${_dixieme(mesure.points)} points sur ${mesure.poids}';
+  /// En toutes lettres, accordé : singulier au-dessous de 2 (« 0,0 point », « 1,5 point »).
+  static String pointsSemantique(MesureCritereMatching mesure) {
+    final nom = (mesure.points * 10).round() < 20 ? 'point' : 'points';
+    return '${_dixieme(mesure.points)} $nom sur ${mesure.poids}';
+  }
 
   /// Une ligne de l'explication pour les lecteurs d'écran : critère, fait, points.
   static String ligneSemantique(

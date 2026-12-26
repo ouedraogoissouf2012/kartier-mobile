@@ -130,6 +130,17 @@ void main() {
     test('lecteur d’écran : « points » en toutes lettres', () {
       expect(LibellesPertinence.pointsSemantique(pertinenceNote.mesures.first), '26,3 points sur 35');
     });
+
+    test('lecteur d’écran : « point » au singulier au-dessous de 2 (0,0 ; 1,0 ; 1,9), pluriel dès 2', () {
+      String lu(double valeur) =>
+          LibellesPertinence.pointsSemantique(_mesure(CritereMatching.historique, poids: 10, valeur: valeur));
+
+      expect(lu(0), '0,0 point sur 10');
+      expect(lu(10), '1,0 point sur 10');
+      expect(lu(19), '1,9 point sur 10');
+      expect(lu(20), '2,0 points sur 10');
+      expect(lu(100), '10,0 points sur 10');
+    });
   });
 
   group('une ligne de l’explication, lue d’un bloc', () {
