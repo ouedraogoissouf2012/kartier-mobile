@@ -10,6 +10,8 @@ import '../features/chat/domain/repositories/chat_repository.dart';
 import '../features/chat/presentation/viewmodels/chat_cubit.dart';
 import '../features/chat/presentation/views/chat_page.dart';
 import '../features/home/presentation/views/home_page.dart';
+import '../features/kyc/presentation/viewmodels/verification_identite_cubit.dart';
+import '../features/kyc/presentation/views/verification_identite_page.dart';
 import '../features/notifications/domain/repositories/notification_repository.dart';
 import '../features/notifications/presentation/viewmodels/notifications_cubit.dart';
 import '../features/notifications/presentation/views/notifications_page.dart';
@@ -66,6 +68,20 @@ class AppRouter {
           builder: (_, __) => BlocProvider(
             create: (_) => NotificationsCubit(getIt<NotificationRepository>()),
             child: const NotificationsPage(),
+          ),
+        ),
+
+        // ── Vérification d'identité du prestataire (KYC, #12) ────────────────
+        GoRoute(
+          path: AppConstants.verificationIdentiteRoute,
+          builder: (_, __) => BlocProvider(
+            create: (_) => VerificationIdentiteCubit(
+              depot: getIt(),
+              acquisition: getIt(),
+              preparateur: getIt(),
+              reglages: getIt(),
+            ),
+            child: const VerificationIdentitePage(),
           ),
         ),
 

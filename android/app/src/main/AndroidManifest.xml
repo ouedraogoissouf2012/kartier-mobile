@@ -4,8 +4,13 @@
     <!-- GPS -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
-    <!-- Caméra / galerie (image_picker) -->
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
+    <!-- Photo de la pièce d'identité (image_picker, #12) : AUCUNE permission.
+         - Galerie : sélecteur de photos du système, qui n'ouvre que la photo choisie. READ_MEDIA_IMAGES
+           (accès à toute la photothèque) est inutile, et refusé par Google Play pour un accès ponctuel.
+         - Appareil photo : intention ACTION_IMAGE_CAPTURE, l'application d'appareil photo écrivant dans
+           le cache privé de Kartier. Ne PAS déclarer CAMERA : déclarée, image_picker devrait la demander
+           à l'exécution, et un refus bloquerait la prise de vue.
+         test/android/permissions_android_test.dart vérifie ces règles. -->
 
     <application
         android:label="kartier_mobile"

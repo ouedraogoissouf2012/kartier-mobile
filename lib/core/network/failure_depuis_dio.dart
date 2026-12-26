@@ -7,8 +7,8 @@ import '../error/failures.dart';
 /// le texte d'une exception.
 ///
 /// Première pierre de #30 : seuls les repositories écrits ou revus depuis l'utilisent
-/// (profil prestataire et Trust Score, #7 ; notifications, #8 ; revue d'une demande, #11). Les
-/// autres propagent encore des DioException.
+/// (profil prestataire et Trust Score, #7 ; notifications, #8 ; revue d'une demande, #11 ;
+/// vérification d'identité, #12). Les autres propagent encore des DioException.
 Failure failureDepuisDio(DioException erreur) {
   switch (erreur.type) {
     case DioExceptionType.connectionError:
@@ -25,6 +25,8 @@ Failure failureDepuisDio(DioException erreur) {
         403 => const ForbiddenFailure(),
         404 => const NotFoundFailure('Ressource introuvable'),
         409 => ConflictFailure(_motifDuServeur(reponse)),
+        413 => PayloadTooLargeFailure(_motifDuServeur(reponse)),
+        415 => UnsupportedMediaTypeFailure(_motifDuServeur(reponse)),
         _ => ServerFailure('Réponse HTTP $statut'),
       };
     case DioExceptionType.cancel:

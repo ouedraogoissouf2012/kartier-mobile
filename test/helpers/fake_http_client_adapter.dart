@@ -14,6 +14,12 @@ import 'erreurs_reseau.dart';
 class FakeHttpClientAdapter implements HttpClientAdapter {
   final List<RequestOptions> requetes = [];
   final Map<String, _ReponseProgrammee> _reponses = {};
+  final Map<RequestOptions, Uint8List> _corps = {};
+
+  /// Octets du corps de [requete], tels que Dio les a émis (formulaire multipart encodé, JSON…) ;
+  /// vide si la requête n'avait pas de corps. Le flux est lu jusqu'au bout, comme le ferait le
+  /// réseau : la progression d'envoi de Dio (`onSendProgress`) est donc réellement appelée.
+  Uint8List corpsDe(RequestOptions requete) => _corps[requete] ?? Uint8List(0);
 
   /// Programme la réponse à `methode chemin` (chemin relatif à `baseUrl`).
   void repondre(String methode, String chemin, {int statut = 200, Object? corps}) {
@@ -43,6 +49,11 @@ class FakeHttpClientAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     requetes.add(options);
+    if (requestStream != null) {
+      final octets = BytesBuilder(copy: false);
+      await requestStream.forEach(octets.add);
+      _corps[options] = octets.takeBytes();
+    }
     final reponse = _reponses[_cle(options.method, options.path)];
     if (reponse == null) {
       throw StateError('Requête non programmée : ${options.method} ${options.path}');
