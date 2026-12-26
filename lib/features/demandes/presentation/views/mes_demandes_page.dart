@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../domain/entities/demande.dart';
 import '../../domain/repositories/demande_repository.dart';
 import '../../../../injection/injection.dart';
+import '../../../revue/presentation/demande_evaluee.dart';
+import '../../../revue/presentation/widgets/bouton_evaluation.dart';
 import '../widgets/statut_chip.dart';
 import 'package:kartier_mobile/main.dart'; // KColors
 
@@ -143,6 +145,20 @@ class _DemandeCard extends StatelessWidget {
                   icon: const Icon(Icons.cancel_outlined, size: 18),
                   label: const Text('Annuler'),
                   style: TextButton.styleFrom(foregroundColor: KColors.error),
+                ),
+              ),
+            ],
+            if (statut == StatutDemande.terminee) ...[
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerRight,
+                child: BoutonEvaluation(
+                  demande: DemandeEvaluee(
+                    id: demande.id,
+                    titre: demande.titre,
+                    clientNom: demande.clientNom,
+                    prestataireNom: demande.prestataireNom,
+                  ),
                 ),
               ),
             ],

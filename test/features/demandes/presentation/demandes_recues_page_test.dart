@@ -3,9 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kartier_mobile/features/demandes/domain/entities/demande.dart';
 import 'package:kartier_mobile/features/demandes/domain/repositories/demande_repository.dart';
 import 'package:kartier_mobile/features/demandes/presentation/views/demandes_recues_page.dart';
+import 'package:kartier_mobile/features/revue/domain/entities/revue_demande.dart';
+import 'package:kartier_mobile/features/revue/domain/repositories/revue_repository.dart';
+import 'package:kartier_mobile/features/revue/presentation/views/feuille_revue.dart';
 import 'package:kartier_mobile/injection/injection.dart';
 
 import '../../../helpers/erreurs_reseau.dart';
+import '../../revue/fakes/fake_revue_repository.dart';
+import '../../revue/fakes/revues_exemples.dart';
 import '../fakes/fake_demande_repository.dart';
 
 // La page lit le repository via get_it (pas encore de cubit pour les demandes,
@@ -14,9 +19,13 @@ import '../fakes/fake_demande_repository.dart';
 void main() {
   late FakeDemandeRepository depot;
 
+  late FakeRevueRepository revues;
+
   setUp(() {
     depot = FakeDemandeRepository();
     getIt.registerSingleton<DemandeRepository>(depot);
+    revues = FakeRevueRepository(revue: revueANoter(role: RoleRevue.prestataire));
+    getIt.registerSingleton<RevueRepository>(revues);
   });
 
   tearDown(() => getIt.reset());
@@ -97,12 +106,14 @@ void main() {
 
     expect(depot.misesAJour, [(demandeId: 'dem-1', statut: StatutDemande.terminee)]);
     expect(find.text('Terminée'), findsOneWidget);
+    // Prestation terminée : l'évaluation est aussitôt proposée.
+    expect(find.text('Évaluation'), findsOneWidget);
   });
 
-  testWidgets('demande terminée ou annulée : aucune action proposée', (tester) async {
+  testWidgets('demande terminée : seule « Évaluation » est proposée ; annulée : aucune action', (tester) async {
     depot.demandesRecues = [
-      demandeDeTest('dem-1', statut: StatutDemande.terminee),
-      demandeDeTest('dem-2', statut: StatutDemande.annulee),
+      demandeDeTest('dem-1', titre: 'Terminée 1', statut: StatutDemande.terminee),
+      demandeDeTest('dem-2', titre: 'Annulée 2', statut: StatutDemande.annulee),
     ];
 
     await monterPage(tester);
@@ -112,7 +123,29 @@ void main() {
     for (final action in ['Accepter', 'Refuser', 'Marquer terminée']) {
       expect(find.text(action), findsNothing, reason: action);
     }
-    expect(find.byWidgetPredicate((w) => w is ButtonStyleButton), findsNothing);
+    final carteTerminee = find.ancestor(of: find.text('Terminée 1'), matching: find.byType(Card));
+    final carteAnnulee = find.ancestor(of: find.text('Annulée 2'), matching: find.byType(Card));
+    final bouton = find.byWidgetPredicate((w) => w is ButtonStyleButton);
+    expect(find.descendant(of: carteTerminee, matching: bouton), findsOneWidget);
+    expect(find.descendant(of: carteTerminee, matching: find.text('Évaluation')), findsOneWidget);
+    expect(find.descendant(of: carteAnnulee, matching: bouton), findsNothing);
+  });
+
+  testWidgets('« Évaluation » ouvre la feuille de CETTE demande : le prestataire note son client',
+      (tester) async {
+    depot.demandesRecues = [
+      demandeDeTest('dem-7', titre: 'Poser une étagère', statut: StatutDemande.terminee),
+    ];
+    await monterPage(tester);
+
+    await tester.tap(find.text('Évaluation'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FeuilleRevue), findsOneWidget);
+    expect(revues.consultations, ['dem-7']);
+    expect(find.descendant(of: find.byType(FeuilleRevue), matching: find.text('Poser une étagère')), findsOneWidget);
+    expect(find.text('Prestation avec Yao Kouassi'), findsOneWidget);
+    expect(find.text('Notez votre client'), findsOneWidget);
   });
 
   testWidgets('transition refusée par le backend : message d’erreur et statut inchangé',
