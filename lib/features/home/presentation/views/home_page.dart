@@ -7,8 +7,9 @@ import '../../../auth/presentation/viewmodels/auth_cubit.dart';
 import '../../../chat/domain/repositories/chat_repository.dart';
 import '../../../chat/presentation/viewmodels/conversations_cubit.dart';
 import '../../../chat/presentation/views/conversations_page.dart';
-import '../../../notifications/presentation/notifications_cubit.dart';
-import '../../../notifications/presentation/notifications_page.dart';
+import '../../../notifications/domain/repositories/notification_repository.dart';
+import '../../../notifications/presentation/viewmodels/compteur_notifications_cubit.dart';
+import '../../../notifications/presentation/widgets/bouton_notifications.dart';
 import '../../../profile/domain/repositories/profile_repository.dart';
 import '../../../profile/presentation/viewmodels/profile_cubit.dart';
 import '../../../profile/presentation/views/prestataire_profile_page.dart';
@@ -17,7 +18,6 @@ import '../../../services/presentation/viewmodels/search_cubit.dart';
 import '../../../services/presentation/views/search_page.dart';
 import '../../../trust_score/domain/repositories/trust_score_repository.dart';
 import '../../../trust_score/presentation/viewmodels/trust_score_cubit.dart';
-import '../../../../core/network/api_client.dart';
 import '../../../../injection/injection.dart';
 
 class HomePage extends StatefulWidget {
@@ -29,17 +29,17 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int _currentIndex = 0;
-  late final NotificationsCubit _notifCubit;
+  late final CompteurNotificationsCubit _compteurNotifications;
 
   @override
   void initState() {
     super.initState();
-    _notifCubit = NotificationsCubit(getIt<ApiClient>())..charger();
+    _compteurNotifications = CompteurNotificationsCubit(getIt<NotificationRepository>())..actualiser();
   }
 
   @override
   void dispose() {
-    _notifCubit.close();
+    _compteurNotifications.close();
     super.dispose();
   }
 
@@ -51,7 +51,7 @@ class _HomePageState extends State<HomePage> {
         authState is AuthAuthenticated && authState.user.isPrestataire;
 
     return BlocProvider.value(
-      value: _notifCubit,
+      value: _compteurNotifications,
       child: _HomePageScaffold(
         currentIndex: _currentIndex,
         onIndexChanged: (i) => setState(() => _currentIndex = i),
@@ -156,53 +156,8 @@ class _HomePageScaffold extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
 
-                      // Notifications
-                      BlocBuilder<NotificationsCubit, NotificationsState>(
-                        builder: (context, state) {
-                          return Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              IconButton(
-                                icon: Icon(
-                                  Icons.notifications_outlined,
-                                  color: Colors.white.withValues(alpha: 0.7),
-                                  size: 22,
-                                ),
-                                onPressed: () async {
-                                  await Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => const NotificationsPage(),
-                                    ),
-                                  );
-                                  if (context.mounted) {
-                                    context.read<NotificationsCubit>().charger();
-                                  }
-                                },
-                              ),
-                              if (state.nonLues > 0)
-                                Positioned(
-                                  top: 6, right: 6,
-                                  child: Container(
-                                    width: 16, height: 16,
-                                    decoration: const BoxDecoration(
-                                      color: Color(0xFFF59E0B),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: Text(
-                                      state.nonLues > 9 ? '9+' : '${state.nonLues}',
-                                      style: GoogleFonts.plusJakartaSans(
-                                        color: Colors.white, fontSize: 8,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          );
-                        },
-                      ),
+                      // Notifications : pastille du nombre de non lues, relue au retour de la page.
+                      BoutonNotifications(couleurIcone: Colors.white.withValues(alpha: 0.7)),
                     ],
                   ),
                 ),

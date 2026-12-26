@@ -10,6 +10,9 @@ import '../features/chat/domain/repositories/chat_repository.dart';
 import '../features/chat/presentation/viewmodels/chat_cubit.dart';
 import '../features/chat/presentation/views/chat_page.dart';
 import '../features/home/presentation/views/home_page.dart';
+import '../features/notifications/domain/repositories/notification_repository.dart';
+import '../features/notifications/presentation/viewmodels/notifications_cubit.dart';
+import '../features/notifications/presentation/views/notifications_page.dart';
 import '../features/profile/domain/repositories/profile_repository.dart';
 import '../features/profile/presentation/viewmodels/profile_cubit.dart';
 import '../features/profile/presentation/views/edit_profile_page.dart';
@@ -55,6 +58,15 @@ class AppRouter {
         GoRoute(
           path: AppConstants.homeRoute,
           builder: (_, __) => const HomePage(),
+        ),
+
+        // ── Notifications ────────────────────────────────────────────────────
+        GoRoute(
+          path: AppConstants.notificationsRoute,
+          builder: (_, __) => BlocProvider(
+            create: (_) => NotificationsCubit(getIt<NotificationRepository>()),
+            child: const NotificationsPage(),
+          ),
         ),
 
         // ── Profile ──────────────────────────────────────────────────────────

@@ -13,4 +13,5 @@ class AppConstants {
   static const String profileRoute = '/profile';
   static const String chatRoute = '/chat';
   static const String searchRoute = '/search';
+  static const String notificationsRoute = '/notifications';
 }
