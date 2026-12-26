@@ -188,13 +188,15 @@ void main() {
     });
 
     test('seconde piste choisie pendant l’ouverture de la première : la première n’est pas jouée', () async {
-      lecteur.ouvertureRetenue = Completer<void>();
+      // Seule l'ouverture du message téléchargé (1er fichier écrit) tarde : celle de l'aperçu répondrait aussitôt
+      // si les commandes n'étaient pas exécutées dans l'ordre des demandes.
+      final ouverture = lecteur.ouverturesRetenues['/cache/messages-vocaux/ecoutes/e1'] = Completer<void>();
       final premier = cubit.basculer(m1);
       await vider();
 
       final second = cubit.basculer(apercu);
       await vider();
-      lecteur.ouvertureRetenue!.complete();
+      ouverture.complete();
       await premier;
       await second;
 
@@ -474,6 +476,7 @@ void main() {
       await chargement;
 
       expect(fichiers.ecoutes, isEmpty);
+      expect(fichiers.effaces, isEmpty, reason: 'rien n’est écrit après la fermeture (pas d’écriture puis effacement)');
       expect(lecteur.commandes, isNot(contains('lire')));
       expect(observateur.erreurs, isEmpty);
     });

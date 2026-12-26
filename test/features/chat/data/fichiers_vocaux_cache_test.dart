@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -124,17 +125,31 @@ void main() {
       await fichiers.purger();
     });
 
-    test('un fichier demandé pendant la purge n’est pas emporté par elle', () async {
-      await fichiers.ecrireEcoute(Uint8List(10));
+    test('un fichier demandé pendant la purge attend sa fin et n’est pas emporté par elle', () async {
+      // La purge est retenue (sa racine ne répond pas encore) : l'ordre ne dépend pas des entrées-sorties.
+      final retenue = Completer<void>();
+      var appels = 0;
+      final lente = FichiersVocauxCache(racine: () async {
+        if (appels++ == 0) await retenue.future;
+        return cache;
+      });
+      await FichiersVocauxCache(racine: () async => cache).ecrireEcoute(Uint8List(10));
 
-      final purge = fichiers.purger();
-      final chemin = await fichiers.nouvelEnregistrement();
-      File(chemin).writeAsBytesSync([1, 2, 3]);
-      final ecoute = await fichiers.ecrireEcoute(Uint8List.fromList([9]));
+      final purge = lente.purger();
+      final enregistrement = lente.nouvelEnregistrement();
+      final ecoute = lente.ecrireEcoute(Uint8List.fromList([9]));
+      var rendu = false;
+      unawaited(enregistrement.then((_) => rendu = true));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(rendu, isFalse, reason: 'la création attend la fin de la purge');
+
+      retenue.complete();
       await purge;
+      final chemin = await enregistrement;
+      File(chemin).writeAsBytesSync([1, 2, 3]);
 
       expect(File(chemin).readAsBytesSync(), [1, 2, 3]);
-      expect(File(ecoute).readAsBytesSync(), [9]);
+      expect(File(await ecoute).readAsBytesSync(), [9]);
     });
   });
 }

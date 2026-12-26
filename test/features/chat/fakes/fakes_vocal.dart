@@ -250,7 +250,12 @@ class FakeLecteurAudio implements LecteurAudio {
   /// Durée rendue par [ouvrir] ; `null` : le lecteur ne la connaît pas.
   Duration? dureeOuverte = const Duration(milliseconds: 12340);
   Object? erreurOuverture;
+
+  /// Retient toutes les ouvertures.
   Completer<void>? ouvertureRetenue;
+
+  /// Retient l'ouverture d'un fichier précis seulement (les autres répondent aussitôt).
+  final Map<String, Completer<void>> ouverturesRetenues = {};
 
   String? fichierOuvert;
   bool libere = false;
@@ -264,6 +269,7 @@ class FakeLecteurAudio implements LecteurAudio {
   Future<Duration?> ouvrir(String chemin) async {
     commandes.add('ouvrir $chemin');
     await ouvertureRetenue?.future;
+    await ouverturesRetenues[chemin]?.future;
     final erreur = erreurOuverture;
     if (erreur != null) throw erreur;
     fichierOuvert = chemin;
