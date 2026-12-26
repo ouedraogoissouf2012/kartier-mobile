@@ -45,7 +45,17 @@ dependencies:
   google_fonts: ^6.2.1
   flutter_svg: ^2.0.10+1
   cached_network_image: ^3.3.1
+
+  # Photo de la pièce d'identité (KYC, #12)
   image_picker: ^1.1.1
+  # Implémentation Android d'image_picker (déjà tirée par image_picker) : importée pour activer le
+  # sélecteur de photos du système sur Android 12 et moins (`useAndroidPhotoPicker`).
+  image_picker_android: ^0.8.13+14
+  # Interface d'image_picker (déjà tirée par image_picker) : `ImagePickerPlatform`, que l'on configure.
+  image_picker_platform_interface: ^2.11.1
+  # Décodage, redressement, réduction et réencodage JPEG en pur Dart (MIT, brendan-duncan) : métadonnées
+  # EXIF (dont la position GPS) retirées, contrôlé par les tests sans appareil.
+  image: ^4.8.0
 
   # Notifications push
   firebase_core: ^2.30.1
