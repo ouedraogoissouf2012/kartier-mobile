@@ -13,10 +13,13 @@ import '../features/chat/domain/services/enregistreur_vocal.dart';
 import '../features/chat/domain/services/fichiers_vocaux.dart';
 import '../features/chat/domain/services/lecteur_audio.dart';
 import '../features/chat/domain/services/minuteur.dart';
+import '../features/chat/domain/entities/identifiant_conversation.dart';
 import '../features/chat/presentation/viewmodels/chat_cubit.dart';
 import '../features/chat/presentation/viewmodels/enregistrement_vocal_cubit.dart';
 import '../features/chat/presentation/viewmodels/lecture_vocale_cubit.dart';
+import '../features/chat/presentation/viewmodels/ouverture_conversation_cubit.dart';
 import '../features/chat/presentation/views/chat_page.dart';
+import '../features/chat/presentation/views/conversation_introuvable_page.dart';
 import '../features/home/presentation/views/home_page.dart';
 import '../features/kyc/presentation/viewmodels/verification_identite_cubit.dart';
 import '../features/kyc/presentation/views/verification_identite_page.dart';
@@ -27,7 +30,6 @@ import '../features/profile/domain/repositories/profile_repository.dart';
 import '../features/profile/presentation/viewmodels/profile_cubit.dart';
 import '../features/profile/presentation/views/edit_profile_page.dart';
 import '../features/profile/presentation/views/prestataire_profile_page.dart';
-import '../features/chat/presentation/views/chat_open_page.dart';
 import '../features/services/presentation/views/create_service_page.dart';
 import '../features/demandes/presentation/views/create_demande_page.dart';
 import '../features/demandes/presentation/views/mes_demandes_page.dart';
@@ -109,6 +111,19 @@ class AppRouter {
               providers: [
                 BlocProvider(create: (_) => ProfileCubit(getIt<ProfileRepository>())),
                 BlocProvider(create: (_) => TrustScoreCubit(getIt<TrustScoreRepository>())),
+                // « Contacter » (#21) : le serveur ouvre ou retrouve la conversation, puis sa page
+                // s'ouvre par-dessus le profil (le retour y ramène).
+                BlocProvider(
+                  create: (context) {
+                    final routeur = GoRouter.of(context);
+                    return OuvertureConversationCubit(
+                      getIt<ChatRepository>(),
+                      afficher: (conversation) => routeur.push<void>(
+                        _cheminConversation(conversation.id, interlocuteurNom: conversation.prestataireNom),
+                      ),
+                    );
+                  },
+                ),
               ],
               child: PrestataireProfilePage(prestataireId: userId),
             );
@@ -116,10 +131,15 @@ class AppRouter {
         ),
 
         // ── Chat ─────────────────────────────────────────────────────────────
+        // Une conversation s'ouvre par son identifiant SERVEUR. Aucune route de commande sous
+        // « /chat/ » (#21) : « Contacter » ouvre ou retrouve la conversation depuis le profil
+        // (OuvertureConversationCubit), puis pousse cette route.
         GoRoute(
           path: '/chat/:conversationId',
           builder: (context, state) {
             final convId = state.pathParameters['conversationId']!;
+            // Un segment littéral (ancienne « /chat/new », lien périmé) n'ouvre jamais ChatPage.
+            if (!estIdentifiantConversation(convId)) return const ConversationIntrouvablePage();
             final interlocuteurNom =
                 state.uri.queryParameters['nom'] ?? 'Conversation';
             final authState = _authCubit.state;
@@ -161,15 +181,6 @@ class AppRouter {
           },
         ),
 
-        // ── Chat (ouverture/création de conversation) ─────────────────────────
-        GoRoute(
-          path: '/chat/new',
-          builder: (_, state) {
-            final prestataireId = state.extra as String;
-            return ChatOpenPage(prestataireId: prestataireId);
-          },
-        ),
-
         // ── Services ─────────────────────────────────────────────────────────
         GoRoute(
           path: '/services/create',
@@ -203,6 +214,12 @@ class AppRouter {
     );
   }
 }
+
+/// Adresse de la page d'une conversation, avec le nom de l'interlocuteur en titre (encodé : un nom
+/// peut contenir « & », « / », « ? »…).
+String _cheminConversation(String conversationId, {required String interlocuteurNom}) =>
+    '${AppConstants.chatRoute}/${Uri.encodeComponent(conversationId)}'
+    '?nom=${Uri.encodeComponent(interlocuteurNom)}';
 
 /// Notifie GoRouter à chaque changement d'état d'authentification.
 class _AuthNotifier extends ChangeNotifier {

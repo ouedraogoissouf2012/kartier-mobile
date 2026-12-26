@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../domain/entities/conversation.dart';
 import '../../domain/entities/message.dart';
@@ -5,6 +6,7 @@ import '../../domain/repositories/chat_repository.dart';
 import '../datasources/chat_remote_datasource.dart';
 import '../models/message_model.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/network/failure_depuis_dio.dart';
 
 class ChatRepositoryImpl implements ChatRepository {
   final ChatRemoteDatasource _remote;
@@ -18,15 +20,20 @@ class ChatRepositoryImpl implements ChatRepository {
     return data.map(_mapConversation).toList();
   }
 
+  /// `POST /chat/conversations` : le serveur crée la conversation la première fois, la retrouve
+  /// ensuite. Un échec de transport arrive en [Failure] typée (#21) : « Contacter » l'annonce selon sa
+  /// nature (hors ligne, refus, introuvable…), jamais d'après le texte d'une exception.
   @override
   Future<Conversation> openConversation({
     required String prestataireId,
     String? demandeId,
   }) async {
-    final data = await _remote.openConversation(
-      prestataireId: prestataireId,
-      demandeId: demandeId,
-    );
+    final Map<String, dynamic> data;
+    try {
+      data = await _remote.openConversation(prestataireId: prestataireId, demandeId: demandeId);
+    } on DioException catch (erreur) {
+      throw failureDepuisDio(erreur);
+    }
     return _mapConversation(data);
   }
 

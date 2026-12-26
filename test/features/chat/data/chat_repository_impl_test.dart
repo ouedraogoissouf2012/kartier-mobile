@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartier_mobile/core/constants/app_constants.dart';
+import 'package:kartier_mobile/core/error/failures.dart';
 import 'package:kartier_mobile/features/chat/data/datasources/chat_remote_datasource.dart';
 import 'package:kartier_mobile/features/chat/data/models/message_model.dart';
 import 'package:kartier_mobile/features/chat/data/repositories/chat_repository_impl.dart';
@@ -137,6 +138,35 @@ void main() {
 
       expect(adaptateur.derniere('POST', '/chat/conversations').queryParameters,
           {'prestataireId': 'u-presta-1', 'demandeId': 'dem-1'});
+    });
+
+    // « Contacter » (#21) : l'écran raisonne sur la nature de l'échec, jamais sur une DioException.
+    test('hors ligne : NetworkFailure', () async {
+      adaptateur.couperReseau('POST', '/chat/conversations');
+
+      await expectLater(depot.openConversation(prestataireId: 'u-presta-1'), throwsA(isA<NetworkFailure>()));
+    });
+
+    test('refus du serveur (403, sans jeton valide) : ForbiddenFailure', () async {
+      adaptateur.repondre('POST', '/chat/conversations', statut: 403, corps: {'status': 403, 'message': 'Accès refusé'});
+
+      await expectLater(depot.openConversation(prestataireId: 'u-presta-1'), throwsA(isA<ForbiddenFailure>()));
+    });
+
+    test('refus motivé (400) : ValidationFailure portant le message du serveur', () async {
+      adaptateur.repondre('POST', '/chat/conversations',
+          statut: 400, corps: {'status': 400, 'message': 'Paramètre invalide', 'timestamp': '2026-12-26T10:00:00'});
+
+      await expectLater(
+        depot.openConversation(prestataireId: 'pas-un-uuid'),
+        throwsA(isA<ValidationFailure>().having((echec) => echec.motif, 'motif', 'Paramètre invalide')),
+      );
+    });
+
+    test('erreur du serveur (500) : ServerFailure', () async {
+      adaptateur.repondre('POST', '/chat/conversations', statut: 500, corps: {'status': 500, 'message': 'Erreur interne'});
+
+      await expectLater(depot.openConversation(prestataireId: 'u-presta-1'), throwsA(isA<ServerFailure>()));
     });
   });
 

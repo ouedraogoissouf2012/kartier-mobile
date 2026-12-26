@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kartier_mobile/core/error/failures.dart';
 import 'package:kartier_mobile/core/theme/couleurs_statut.dart';
+import 'package:kartier_mobile/features/chat/presentation/viewmodels/ouverture_conversation_cubit.dart';
 import 'package:kartier_mobile/features/profile/data/datasources/profile_remote_datasource.dart';
 import 'package:kartier_mobile/features/profile/data/repositories/profile_repository_impl.dart';
 import 'package:kartier_mobile/features/profile/presentation/viewmodels/profile_cubit.dart';
@@ -22,6 +23,7 @@ import 'package:kartier_mobile/main.dart';
 
 import '../../../helpers/accessibilite.dart';
 import '../../../helpers/fake_http_client_adapter.dart';
+import '../../chat/fakes/fake_ouverture_conversation.dart';
 import '../../trust_score/fakes/fake_trust_score_repository.dart';
 import '../../trust_score/fakes/reponses_backend_trust_score.dart';
 import '../../trust_score/fakes/trust_scores_exemples.dart';
@@ -31,6 +33,7 @@ import '../fakes/reponses_backend_profil.dart';
 void main() {
   late FakeProfileRepository depotProfil;
   late FakeTrustScoreRepository depotTrustScore;
+  late FakeChatRepositoryOuverture depotChat;
   late ProfileCubit profil;
   late TrustScoreCubit trustScore;
 
@@ -39,6 +42,7 @@ void main() {
   setUp(() {
     depotProfil = FakeProfileRepository();
     depotTrustScore = FakeTrustScoreRepository();
+    depotChat = FakeChatRepositoryOuverture();
     profil = ProfileCubit(depotProfil);
     trustScore = TrustScoreCubit(depotTrustScore);
   });
@@ -70,6 +74,16 @@ void main() {
           providers: [
             BlocProvider<ProfileCubit>.value(value: avecProfil ?? profil),
             BlocProvider<TrustScoreCubit>.value(value: avecTrustScore ?? trustScore),
+            // « Contacter » (#21) : fourni par la route du profil dans AppRouter.
+            BlocProvider<OuvertureConversationCubit>(
+              create: (context) {
+                final routeur = GoRouter.of(context);
+                return OuvertureConversationCubit(
+                  depotChat,
+                  afficher: (conversation) => routeur.push<void>('/chat/${conversation.id}'),
+                );
+              },
+            ),
           ],
           child: PrestataireProfilePage(prestataireId: id, isOwnProfile: mien, sectionCompte: sectionCompte),
         );
@@ -82,8 +96,8 @@ void main() {
         GoRoute(path: '/profile/edit', builder: (_, __) => const Scaffold(body: Text('Écran modification'))),
         GoRoute(path: '/profile/:userId', builder: (_, etat) => page(etat.pathParameters['userId']!, mien: false)),
         GoRoute(
-          path: '/chat/new',
-          builder: (_, etat) => Scaffold(body: Text('Conversation avec ${etat.extra}')),
+          path: '/chat/:conversationId',
+          builder: (_, etat) => Scaffold(body: Text('Conversation ${etat.pathParameters['conversationId']}')),
         ),
         GoRoute(
           path: '/demandes/creer',
@@ -467,13 +481,14 @@ void main() {
       expect(tester.getSize(contacter).width, tester.getSize(demander).width);
     });
 
-    testWidgets('« Contacter » ouvre la conversation avec ce prestataire', (tester) async {
+    testWidgets('« Contacter » ouvre la conversation que le serveur rend pour ce prestataire (#21)', (tester) async {
       await monter(tester);
 
       await tester.tap(find.text('Contacter'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Conversation avec p-1'), findsOneWidget);
+      expect(depotChat.ouvertures, [(prestataireId: 'p-1', demandeId: null)]);
+      expect(find.text('Conversation $idConversationOuverte'), findsOneWidget);
     });
 
     testWidgets('« Faire une demande » ouvre la création, prestataire désigné', (tester) async {
