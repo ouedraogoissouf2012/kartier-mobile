@@ -1,3 +1,5 @@
+import '../../../trust_score/domain/entities/apercu_trust_score.dart';
+
 enum CategorieService {
   plomberie,
   electricite,
@@ -56,6 +58,11 @@ class ServiceOffert {
   final double? distanceKm;
   final bool prestataireVerifie;
 
+  /// Trust Score du prestataire, tel que la recherche le donne avec chaque résultat (#13) :
+  /// calculé, ou pas encore. `null` quand la réponse n'en dit rien (service publié, services
+  /// d'un profil) : rien n'est alors affiché à sa place.
+  final ApercuTrustScore? prestataireTrustScore;
+
   const ServiceOffert({
     required this.id,
     required this.prestataireId,
@@ -70,6 +77,7 @@ class ServiceOffert {
     required this.disponible,
     this.distanceKm,
     this.prestataireVerifie = false,
+    this.prestataireTrustScore,
   });
 
   String get distanceLabel {

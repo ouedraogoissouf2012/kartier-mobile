@@ -1,3 +1,4 @@
+import '../../../trust_score/domain/entities/apercu_trust_score.dart';
 import '../../domain/entities/service_offert.dart';
 
 class ServiceOffertModel {
@@ -14,6 +15,7 @@ class ServiceOffertModel {
   final bool disponible;
   final double? distanceKm;
   final bool prestataireVerifie;
+  final ApercuTrustScore? prestataireTrustScore;
 
   const ServiceOffertModel({
     required this.id,
@@ -29,8 +31,11 @@ class ServiceOffertModel {
     required this.disponible,
     this.distanceKm,
     this.prestataireVerifie = false,
+    this.prestataireTrustScore,
   });
 
+  /// Décode `ServiceTrouveResponse` (GET /services/search) comme `ServiceOffertResponse`
+  /// (POST /services), qui n'en a que les treize premiers champs.
   factory ServiceOffertModel.fromJson(Map<String, dynamic> json) {
     return ServiceOffertModel(
       id: json['id'] as String,
@@ -46,7 +51,29 @@ class ServiceOffertModel {
       disponible: json['disponible'] as bool? ?? true,
       distanceKm: (json['distanceKm'] as num?)?.toDouble(),
       prestataireVerifie: json['prestataireVerifie'] as bool? ?? false,
+      prestataireTrustScore: _trustScoreDuMatching(json['detailMatching']),
     );
+  }
+
+  /// Trust Score du prestataire lu dans `detailMatching.trustScore` (#13) : le même que celui
+  /// de GET /prestataires/{id}/trust-score, calculé par le serveur en même temps que la
+  /// recherche. La liste n'a donc besoin d'aucun appel par carte.
+  ///
+  /// - entier de 0 à 100 : score calculé ;
+  /// - `null` (la clé est présente : le serveur écrit les nulls) : pas encore de score ;
+  /// - détail ou clé absents, ou valeur incohérente : `null`, score inconnu. Le badge n'est
+  ///   alors pas affiché : un score présenté comme un gage de confiance n'est jamais déduit
+  ///   d'une réponse incohérente. Le résultat, lui, reste utilisable — le badge n'est qu'un
+  ///   complément, il ne fait pas échouer la recherche.
+  static ApercuTrustScore? _trustScoreDuMatching(Object? detailMatching) {
+    if (detailMatching is! Map<String, dynamic> || !detailMatching.containsKey('trustScore')) {
+      return null;
+    }
+    return switch (detailMatching['trustScore']) {
+      null => const ApercuTrustScore.nonCalcule(),
+      final int score when score >= 0 && score <= 100 => ApercuTrustScore.calcule(score),
+      _ => null,
+    };
   }
 
   ServiceOffert toDomain() {
@@ -64,6 +91,7 @@ class ServiceOffertModel {
       disponible: disponible,
       distanceKm: distanceKm,
       prestataireVerifie: prestataireVerifie,
+      prestataireTrustScore: prestataireTrustScore,
     );
   }
 }
