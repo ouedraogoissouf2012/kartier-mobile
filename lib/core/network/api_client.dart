@@ -2,18 +2,17 @@ import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:injectable/injectable.dart';
 
-const String _baseUrl = 'http://192.168.1.14:8080/api/v1'; // Téléphone physique (WiFi local)
-// const String _baseUrl = 'http://10.0.2.2:8080/api/v1';    // Émulateur Android
-// const String _baseUrl = 'http://localhost:8080/api/v1'; // Simulateur iOS
+import '../configuration/configuration_serveur.dart';
 
 @singleton
 class ApiClient {
   late final Dio _dio;
   final FlutterSecureStorage _storage;
 
-  ApiClient(this._storage) {
+  /// [configuration] : adresse du serveur de cette compilation (#22), seule source de l'adresse de l'API.
+  ApiClient(this._storage, {required ConfigurationServeur configuration}) {
     _dio = Dio(BaseOptions(
-      baseUrl: _baseUrl,
+      baseUrl: configuration.urlApi.toString(),
       connectTimeout: const Duration(seconds: 15),
       receiveTimeout: const Duration(seconds: 15),
       headers: {'Content-Type': 'application/json'},

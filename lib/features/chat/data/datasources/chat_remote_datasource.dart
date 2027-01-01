@@ -2,13 +2,16 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:stomp_dart_client/stomp.dart';
 import 'package:stomp_dart_client/stomp_config.dart';
+import '../../../../core/configuration/configuration_serveur.dart';
 import '../models/message_model.dart';
 
 class ChatRemoteDatasource {
   final Dio _dio;
+  final ConfigurationServeur _configuration;
   StompClient? _stompClient;
 
-  ChatRemoteDatasource(this._dio);
+  /// [configuration] : adresse du serveur de cette compilation, d'où dérive le point STOMP (#22).
+  ChatRemoteDatasource(this._dio, {required ConfigurationServeur configuration}) : _configuration = configuration;
 
   // ---- REST ----
 
@@ -63,7 +66,7 @@ class ChatRemoteDatasource {
   }) {
     _stompClient = StompClient(
       config: StompConfig.SockJS(
-        url: 'http://192.168.1.14:8080/ws',
+        url: _configuration.urlTempsReel.toString(),
         onConnect: (frame) {
           onConnected?.call();
           _stompClient!.subscribe(

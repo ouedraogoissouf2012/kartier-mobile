@@ -17,7 +17,7 @@ void main() {
     adaptateur = FakeHttpClientAdapter()..repondre('GET', '/ping', corps: {'ok': true});
     stockage = <String, String>{};
     FlutterSecureStorage.setMockInitialValues(stockage);
-    client = ApiClient(const FlutterSecureStorage());
+    client = ApiClient(const FlutterSecureStorage(), configuration: configurationDeTest);
     // Seul le transport est remplacé : l'intercepteur d'ApiClient reste le vrai.
     client.dio.httpClientAdapter = adaptateur;
   });

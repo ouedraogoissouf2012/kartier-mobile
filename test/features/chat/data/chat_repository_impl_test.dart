@@ -52,7 +52,7 @@ Map<String, dynamic> _conversationBackend(String id, {Map<String, dynamic>? dern
 /// Datasource réelle pour le REST ; seule la partie WebSocket est remplacée par
 /// un enregistreur (aucune connexion STOMP n'est ouverte pendant les tests).
 class _DatasourceAvecTempsReelEnregistre extends ChatRemoteDatasource {
-  _DatasourceAvecTempsReelEnregistre(super.dio);
+  _DatasourceAvecTempsReelEnregistre(super.dio) : super(configuration: configurationDeTest);
 
   final List<({String conversationId, String token})> connexions = [];
   void Function(MessageModel)? _abonne;

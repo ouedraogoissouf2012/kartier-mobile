@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../core/configuration/configuration_serveur.dart';
 import '../core/network/api_client.dart';
 import '../core/plateforme/reglages_application.dart';
 import '../features/auth/data/datasources/auth_remote_datasource.dart';
@@ -42,7 +43,9 @@ import '../features/revue/data/repositories/revue_repository_impl.dart';
 import '../features/revue/domain/repositories/revue_repository.dart';
 import '../features/services/data/datasources/service_remote_datasource.dart';
 import '../features/services/data/repositories/service_repository_impl.dart';
+import '../features/services/data/services/localisation_geolocator.dart';
 import '../features/services/domain/repositories/service_repository.dart';
+import '../features/services/domain/services/localisation_appareil.dart';
 import '../features/services/domain/usecases/search_services_usecase.dart';
 import '../features/demandes/data/datasources/demande_remote_datasource.dart';
 import '../features/demandes/data/repositories/demande_repository_impl.dart';
@@ -66,11 +69,13 @@ import '../features/chat/domain/services/relais_envois.dart';
 
 final GetIt getIt = GetIt.instance;
 
-Future<void> configureDependencies() async {
+/// [configuration] : adresse du serveur de cette compilation, validée au démarrage (#22).
+Future<void> configureDependencies(ConfigurationServeur configuration) async {
   // ── Core ──────────────────────────────────────────────────────────────────
   const storage = FlutterSecureStorage();
   getIt.registerSingleton<FlutterSecureStorage>(storage);
-  getIt.registerSingleton<ApiClient>(ApiClient(storage));
+  getIt.registerSingleton<ConfigurationServeur>(configuration);
+  getIt.registerSingleton<ApiClient>(ApiClient(storage, configuration: configuration));
   getIt.registerSingleton<ReglagesApplication>(const ReglagesApplicationSysteme());
 
   // ── Auth ──────────────────────────────────────────────────────────────────
@@ -100,10 +105,11 @@ Future<void> configureDependencies() async {
   getIt.registerFactory<SearchServicesUseCase>(
     () => SearchServicesUseCase(getIt()),
   );
+  getIt.registerSingleton<LocalisationAppareil>(const LocalisationGeolocator());
 
   // ── Chat ──────────────────────────────────────────────────────────────────
   getIt.registerFactory<ChatRemoteDatasource>(
-    () => ChatRemoteDatasource(getIt<ApiClient>().dio),
+    () => ChatRemoteDatasource(getIt<ApiClient>().dio, configuration: getIt()),
   );
   getIt.registerFactory<ChatRepository>(
     () => ChatRepositoryImpl(getIt(), getIt(), lecteur: getIt(), relais: getIt()),
@@ -190,7 +196,7 @@ void _configurerHorsLigne(FlutterSecureStorage storage) {
   final relais = RelaisEnvois(
     file: FileEnvoisCoffre(coffre),
     // Une datasource à elle : seule sa partie REST sert, jamais la connexion temps réel des écrans.
-    expediteur: ExpediteurMessagesHttp(ChatRemoteDatasource(getIt<ApiClient>().dio)),
+    expediteur: ExpediteurMessagesHttp(ChatRemoteDatasource(getIt<ApiClient>().dio, configuration: getIt())),
     planificateur: const PlanificateurSysteme(),
     reprises: () => SignauxRepriseSysteme.duSysteme().reprises,
   );

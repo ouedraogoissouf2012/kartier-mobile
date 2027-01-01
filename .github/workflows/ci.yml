@@ -36,6 +36,12 @@ jobs:
       - name: Run unit tests
         run: flutter test --coverage
 
+      - name: Simulated release (server address)
+        # Version de production simulée (#22) : `dart.vm.product=true` rend kReleaseMode vrai (flutter_tools laisse la
+        # ligne de commande fixer cette constante, compile.dart). La règle « HTTPS seulement en production » est ainsi
+        # éprouvée par le vrai chemin du démarrage, pas seulement avec un mode injecté. test_release/ ne tourne qu'ici.
+        run: flutter test --dart-define=dart.vm.product=true --dart-define=KARTIER_URL_SERVEUR=http://10.0.2.2:8080 test_release
+
       - name: Upload coverage
         if: success()
         uses: actions/upload-artifact@v4

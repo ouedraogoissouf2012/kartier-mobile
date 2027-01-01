@@ -28,7 +28,7 @@ void main() {
 
   setUp(() {
     adaptateur = FakeHttpClientAdapter();
-    expediteur = ExpediteurMessagesHttp(ChatRemoteDatasource(dioDeTest(adaptateur)));
+    expediteur = ExpediteurMessagesHttp(ChatRemoteDatasource(dioDeTest(adaptateur), configuration: configurationDeTest));
   });
 
   Future<Object?> envoyer() => expediteur.envoyer(conversationId: 'conv-1', contenu: 'Je passe demain');
