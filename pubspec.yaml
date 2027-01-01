@@ -57,6 +57,18 @@ dependencies:
   # EXIF (dont la position GPS) retirées, contrôlé par les tests sans appareil.
   image: ^4.8.0
 
+  # Messages vocaux du chat (#13). Plafond commun : firebase_messaging 14.9.4 fige le paquet `web`
+  # en 0.5.1 ; les versions suivantes de ces greffons exigent web ^1.0.0 (à relever avec Firebase).
+  # Enregistrement (BSD-3-Clause, llfbandit) : AAC-LC dans un conteneur MPEG-4 écrit par le
+  # MediaMuxer d'Android, format accepté par le backend. record 6.0.0 (record_web 1.1.x) avec
+  # record_android 1.5.2 ; le greffon Android déclare lui-même RECORD_AUDIO.
+  record: ^6.0.0
+  # Lecture (MIT, Blue Fire) : MediaPlayer d'Android, fichier local ; aucune permission.
+  audioplayers: ^6.7.1
+  # Cache privé de l'application (déjà tiré par google_fonts et audioplayers) : fichiers
+  # d'enregistrement et messages vocaux téléchargés.
+  path_provider: ^2.1.5
+
   # Notifications push
   firebase_core: ^2.30.1
   firebase_messaging: ^14.9.1
@@ -72,6 +84,11 @@ dev_dependencies:
   json_serializable: ^6.8.0
   injectable_generator: ^2.4.1
   mockito: ^5.4.4
+  # Temps simulé (déjà tirés par flutter_test et intl) : chronomètre de l'enregistrement vocal (#13).
+  fake_async: ^1.3.1
+  clock: ^1.1.1
+  # Plateforme d'audioplayers (déjà tirée par audioplayers) : lecture simulée sous le vrai AudioPlayer.
+  audioplayers_platform_interface: ^7.1.1
 
 flutter:
   uses-material-design: true

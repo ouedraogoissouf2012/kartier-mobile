@@ -11,6 +11,12 @@
            le cache privé de Kartier. Ne PAS déclarer CAMERA : déclarée, image_picker devrait la demander
            à l'exécution, et un refus bloquerait la prise de vue.
          test/android/permissions_android_test.dart vérifie ces règles. -->
+    <!-- Messages vocaux du chat (#13) : le micro, demandé au moment d'enregistrer. Le greffon record
+         la déclare aussi ; elle figure ici pour ne pas dépendre de lui. Rien d'autre : ni
+         MODIFY_AUDIO_SETTINGS ni BLUETOOTH_CONNECT (le Bluetooth SCO est laissé au système), ni
+         FOREGROUND_SERVICE (l'enregistrement s'arrête quand l'application passe en arrière-plan), ni
+         accès à la médiathèque (les fichiers restent dans le cache privé). -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
 
     <application
         android:label="kartier_mobile"

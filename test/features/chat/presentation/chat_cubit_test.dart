@@ -6,6 +6,7 @@ import 'package:kartier_mobile/features/chat/presentation/viewmodels/chat_cubit.
 import '../../../helpers/erreurs_reseau.dart';
 import '../../../helpers/etats_emis.dart';
 import '../fakes/fake_chat_repository.dart';
+import '../fakes/fakes_vocal.dart' show messageVocalDeTest;
 
 /// Résumé lisible d'un état : identifiants des messages et drapeau d'envoi
 /// (une chaîne, car l'égalité des records compare les listes par identité).
@@ -165,6 +166,61 @@ void main() {
       skip: 'Bug connu #26 : sendMessage repart de l’état capturé avant l’await et '
           'écrase les messages reçus entre-temps.',
     );
+  });
+
+  group('ajouterMessage (message vocal envoyé, #13)', () {
+    test('ajouté à la fin de la conversation', () async {
+      await chargerPuisViderLaFile();
+
+      final etats = await etatsEmisPendant(cubit, () async => cubit.ajouterMessage(messageVocalDeTest('m-vocal')));
+
+      expect(etats.map(_resume), ['m1,m2,m-vocal | envoi:false']);
+      expect((cubit.state as ChatLoaded).messages.last.estVocal, isTrue);
+    });
+
+    test('écho temps réel arrivé avant la réponse de l’envoi : aucun doublon', () async {
+      await chargerPuisViderLaFile();
+      depot.recevoir(messageVocalDeTest('m-vocal', auteurId: 'u-client-1'));
+      await Future<void>.delayed(Duration.zero);
+
+      final etats = await etatsEmisPendant(cubit, () async => cubit.ajouterMessage(messageVocalDeTest('m-vocal')));
+
+      expect(etats, isEmpty);
+      expect(_resume(cubit.state), 'm1,m2,m-vocal | envoi:false');
+    });
+
+    test('écho temps réel arrivé après : ignoré', () async {
+      await chargerPuisViderLaFile();
+      cubit.ajouterMessage(messageVocalDeTest('m-vocal'));
+
+      depot.recevoir(messageVocalDeTest('m-vocal', auteurId: 'u-client-1'));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(_resume(cubit.state), 'm1,m2,m-vocal | envoi:false');
+    });
+
+    test('part de l’état courant : un message reçu juste avant est conservé', () async {
+      await chargerPuisViderLaFile();
+      depot.recevoir(messageDeTest('m3'));
+      await Future<void>.delayed(Duration.zero);
+
+      cubit.ajouterMessage(messageVocalDeTest('m-vocal'));
+
+      expect(_resume(cubit.state), 'm1,m2,m3,m-vocal | envoi:false');
+    });
+
+    test('conversation pas encore chargée : ignoré', () async {
+      final etats = await etatsEmisPendant(cubit, () async => cubit.ajouterMessage(messageVocalDeTest('m-vocal')));
+
+      expect(etats, isEmpty);
+    });
+
+    test('page fermée : ignoré, sans erreur', () async {
+      await chargerPuisViderLaFile();
+      await cubit.close();
+
+      cubit.ajouterMessage(messageVocalDeTest('m-vocal'));
+    });
   });
 
   test('close() coupe la connexion temps réel', () async {

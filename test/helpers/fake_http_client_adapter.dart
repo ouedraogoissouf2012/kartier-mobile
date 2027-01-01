@@ -33,6 +33,12 @@ class FakeHttpClientAdapter implements HttpClientAdapter {
     _reponses[_cle(methode, chemin)] = _ReponseProgrammee.sansCorps(statut: statut);
   }
 
+  /// Programme une réponse binaire (fichier audio…) : [octets] exacts, avec leur `Content-Type`.
+  void repondreOctets(String methode, String chemin, List<int> octets, {int statut = 200, String typeContenu = 'application/octet-stream'}) {
+    _reponses[_cle(methode, chemin)] =
+        _ReponseProgrammee.octets(statut: statut, octets: Uint8List.fromList(octets), typeContenu: typeContenu);
+  }
+
   /// Simule une absence de réseau pour `methode chemin`.
   void couperReseau(String methode, String chemin) {
     _reponses[_cle(methode, chemin)] = const _ReponseProgrammee.horsLigne();
@@ -62,6 +68,17 @@ class FakeHttpClientAdapter implements HttpClientAdapter {
     }
     if (reponse.horsLigne) throw erreurHorsLigne(options);
     if (reponse.sansCorps) return ResponseBody.fromString('', reponse.statut);
+    final octets = reponse.octets;
+    if (octets != null) {
+      return ResponseBody.fromBytes(
+        octets,
+        reponse.statut,
+        headers: {
+          Headers.contentTypeHeader: [reponse.typeContenu!],
+          Headers.contentLengthHeader: ['${octets.length}'],
+        },
+      );
+    }
     return ResponseBody.fromString(
       jsonEncode(reponse.corps),
       reponse.statut,
@@ -82,21 +99,34 @@ class _ReponseProgrammee {
   final Object? corps;
   final bool horsLigne;
   final bool sansCorps;
+  final Uint8List? octets;
+  final String? typeContenu;
 
   const _ReponseProgrammee({required this.statut, this.corps})
       : horsLigne = false,
-        sansCorps = false;
+        sansCorps = false,
+        octets = null,
+        typeContenu = null;
 
   const _ReponseProgrammee.sansCorps({required this.statut})
       : corps = null,
         horsLigne = false,
-        sansCorps = true;
+        sansCorps = true,
+        octets = null,
+        typeContenu = null;
+
+  const _ReponseProgrammee.octets({required this.statut, required Uint8List this.octets, required String this.typeContenu})
+      : corps = null,
+        horsLigne = false,
+        sansCorps = false;
 
   const _ReponseProgrammee.horsLigne()
       : statut = 0,
         corps = null,
         horsLigne = true,
-        sansCorps = false;
+        sansCorps = false,
+        octets = null,
+        typeContenu = null;
 }
 
 /// Un client Dio configuré comme celui d'`ApiClient` (baseUrl) mais branché sur
