@@ -10,9 +10,11 @@ class ProfileRemoteDatasource {
     return res.data as Map<String, dynamic>;
   }
 
-  Future<Map<String, dynamic>> getMyProfile() async {
+  /// Corps JSON de mon profil, tel que reçu : le dépôt le garde en copie locale avant de le
+  /// décoder (#15).
+  Future<Object?> getMyProfile() async {
     final res = await _dio.get('/users/me');
-    return res.data as Map<String, dynamic>;
+    return res.data;
   }
 
   Future<Map<String, dynamic>> updateProfile({
@@ -30,8 +32,9 @@ class ProfileRemoteDatasource {
     return res.data as Map<String, dynamic>;
   }
 
-  Future<Map<String, dynamic>> getMesStats() async {
+  /// Corps JSON de mes statistiques, tel que reçu (#15).
+  Future<Object?> getMesStats() async {
     final res = await _dio.get('/users/me/stats');
-    return res.data as Map<String, dynamic>;
+    return res.data;
   }
 }

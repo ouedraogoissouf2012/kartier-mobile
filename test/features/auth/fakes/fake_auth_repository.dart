@@ -23,6 +23,10 @@ class FakeAuthRepository implements AuthRepository {
   /// Utilisateur renvoyé par [getCurrentUser].
   User? utilisateurCourant;
 
+  /// Utilisateur enregistré à la dernière connexion (session hors ligne, #15).
+  User? utilisateurEnregistre;
+  Object? erreurUtilisateurEnregistre;
+
   /// Réponse du serveur en cas de connexion ou d'inscription réussie.
   ({String token, User user}) reponseServeur =
       (token: 'jeton-serveur', user: utilisateurPrestataire);
@@ -80,5 +84,12 @@ class FakeAuthRepository implements AuthRepository {
     final erreur = erreurUtilisateurCourant;
     if (erreur != null) throw erreur;
     return utilisateurCourant;
+  }
+
+  @override
+  Future<User?> getUtilisateurEnregistre() async {
+    final erreur = erreurUtilisateurEnregistre;
+    if (erreur != null) throw erreur;
+    return utilisateurEnregistre;
   }
 }

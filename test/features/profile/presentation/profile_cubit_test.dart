@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartier_mobile/core/error/cause_echec_chargement.dart';
 import 'package:kartier_mobile/core/error/failures.dart';
+import 'package:kartier_mobile/core/hors_ligne/lecture.dart';
 import 'package:kartier_mobile/features/profile/presentation/viewmodels/profile_cubit.dart';
 
 import '../../../helpers/etats_emis.dart';
@@ -152,6 +153,30 @@ void main() {
       depot.erreurLecture = const NetworkFailure();
 
       expect(await resumesPendant(cubit.loadMyProfile), ['chargement', 'échec horsLigne']);
+    });
+
+    test('copie locale (#15) : la provenance la plus ancienne des deux lectures', () async {
+      final hier = DuCache(enregistreLe: DateTime.utc(2026, 12, 25), cause: CauseIndisponibilite.horsLigne);
+      final ceMatin = DuCache(enregistreLe: DateTime.utc(2026, 12, 26, 8), cause: CauseIndisponibilite.horsLigne);
+      depot
+        ..provenanceProfil = ceMatin
+        ..provenanceStats = hier;
+
+      await cubit.loadMyProfile();
+
+      expect((cubit.state as ProfileLoaded).provenance, hier);
+    });
+
+    test('tout vient du serveur : provenance serveur', () async {
+      await cubit.loadMyProfile();
+
+      expect((cubit.state as ProfileLoaded).provenance, const DuServeur());
+    });
+
+    test('deux états chargés de provenances différentes ne sont pas égaux (l’écran se redessine)', () {
+      final copie = DuCache(enregistreLe: DateTime.utc(2026, 12, 25), cause: CauseIndisponibilite.horsLigne);
+
+      expect(ProfileLoaded(profilDeTest()), isNot(ProfileLoaded(profilDeTest(), provenance: copie)));
     });
 
     test('statistiques en erreur : échec typé (le profil ne s’affiche pas à moitié)', () async {

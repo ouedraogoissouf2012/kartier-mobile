@@ -1,12 +1,20 @@
+import '../../../../core/hors_ligne/lecteur_avec_cache.dart';
+import '../../../../core/hors_ligne/lecture.dart';
 import '../../../services/domain/entities/service_offert.dart';
 import '../../domain/entities/demande.dart';
 import '../../domain/repositories/demande_repository.dart';
 import '../datasources/demande_remote_datasource.dart';
+import '../models/demande_model.dart';
 
 class DemandeRepositoryImpl implements DemandeRepository {
   final DemandeRemoteDatasource _remote;
+  final LecteurAvecCache _lecteur;
 
-  const DemandeRepositoryImpl(this._remote);
+  const DemandeRepositoryImpl(this._remote, {required LecteurAvecCache lecteur}) : _lecteur = lecteur;
+
+  /// Clés des copies locales (#15) : noms logiques, sans donnée personnelle.
+  static const cleMesDemandes = 'demandes.mes';
+  static const cleDemandesRecues = 'demandes.recues';
 
   @override
   Future<Demande> createDemande({
@@ -31,16 +39,15 @@ class DemandeRepositoryImpl implements DemandeRepository {
   }
 
   @override
-  Future<List<Demande>> getMesDemandes() async {
-    final models = await _remote.getMesDemandes();
-    return models.map((m) => m.toDomain()).toList();
-  }
+  Future<Lecture<List<Demande>>> getMesDemandes() =>
+      _lecteur.lire(cle: cleMesDemandes, serveur: _remote.getMesDemandes, decoder: _demandes);
 
   @override
-  Future<List<Demande>> getDemandesRecues() async {
-    final models = await _remote.getDemandesRecues();
-    return models.map((m) => m.toDomain()).toList();
-  }
+  Future<Lecture<List<Demande>>> getDemandesRecues() =>
+      _lecteur.lire(cle: cleDemandesRecues, serveur: _remote.getDemandesRecues, decoder: _demandes);
+
+  static List<Demande> _demandes(Object? json) =>
+      [for (final e in json as List) DemandeModel.fromJson(e as Map<String, dynamic>).toDomain()];
 
   @override
   Future<Demande> updateStatut({

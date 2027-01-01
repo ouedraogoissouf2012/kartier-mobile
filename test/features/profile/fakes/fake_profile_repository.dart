@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:kartier_mobile/core/hors_ligne/lecture.dart';
 import 'package:kartier_mobile/features/profile/domain/entities/prestataire_profile.dart';
 import 'package:kartier_mobile/features/profile/domain/repositories/profile_repository.dart';
 import 'package:kartier_mobile/features/services/domain/entities/service_offert.dart';
@@ -89,6 +90,10 @@ class FakeProfileRepository implements ProfileRepository {
   PrestataireProfile profil;
   PrestataireStats stats = statsDeTest;
 
+  /// Provenance de mon profil et de mes statistiques (copie locale hors ligne, #15).
+  Provenance provenanceProfil = const DuServeur();
+  Provenance provenanceStats = const DuServeur();
+
   /// Levée par les lectures quand elle n'est pas nulle.
   Object? erreurLecture;
 
@@ -116,16 +121,16 @@ class FakeProfileRepository implements ProfileRepository {
   }
 
   @override
-  Future<PrestataireProfile> getMyProfile() {
+  Future<Lecture<PrestataireProfile>> getMyProfile() async {
     nbLecturesMonProfil++;
-    return _lire();
+    return Lecture(await _lire(), provenanceProfil);
   }
 
   @override
-  Future<PrestataireStats> getMesStats() async {
+  Future<Lecture<PrestataireStats>> getMesStats() async {
     final erreur = erreurStats ?? erreurLecture;
     if (erreur != null) throw erreur;
-    return stats;
+    return Lecture(stats, provenanceStats);
   }
 
   @override

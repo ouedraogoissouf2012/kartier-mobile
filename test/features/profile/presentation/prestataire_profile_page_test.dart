@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kartier_mobile/core/error/failures.dart';
+import 'package:kartier_mobile/core/hors_ligne/lecteur_avec_cache.dart';
+import 'package:kartier_mobile/core/hors_ligne/lecture.dart';
 import 'package:kartier_mobile/core/theme/couleurs_statut.dart';
 import 'package:kartier_mobile/features/profile/data/datasources/profile_remote_datasource.dart';
 import 'package:kartier_mobile/features/profile/data/repositories/profile_repository_impl.dart';
@@ -21,6 +23,7 @@ import 'package:kartier_mobile/features/trust_score/presentation/widgets/section
 import 'package:kartier_mobile/main.dart';
 
 import '../../../helpers/accessibilite.dart';
+import '../../../helpers/cache_lectures_memoire.dart';
 import '../../../helpers/fake_http_client_adapter.dart';
 import '../../trust_score/fakes/fake_trust_score_repository.dart';
 import '../../trust_score/fakes/reponses_backend_trust_score.dart';
@@ -561,6 +564,29 @@ void main() {
       expect(y, lessThan(tester.getTopLeft(find.text('Mes statistiques')).dy));
     });
 
+    testWidgets('hors ligne (#15) : mon profil depuis sa copie, sous l’indicateur ; « Actualiser » relit',
+        (tester) async {
+      depotProfil.provenanceProfil =
+          DuCache(enregistreLe: DateTime(2026, 12, 25, 18, 30), cause: CauseIndisponibilite.horsLigne);
+      await monter(tester, monProfil: true);
+
+      expect(find.text('Hors ligne · données du 25/12/2026 à 18:30'), findsOneWidget);
+      expect(dansEntete('Awa Koné'), findsOneWidget);
+
+      depotProfil.provenanceProfil = const DuServeur();
+      await tester.tap(find.text('Actualiser'));
+      await tester.pumpAndSettle();
+
+      expect(depotProfil.nbLecturesMonProfil, 2);
+      expect(find.textContaining('Hors ligne'), findsNothing);
+    });
+
+    testWidgets('données du serveur : aucun indicateur hors ligne', (tester) async {
+      await monter(tester, monProfil: true);
+
+      expect(find.textContaining('Hors ligne'), findsNothing);
+    });
+
     testWidgets('section du compte ignorée sur un profil public, même fournie', (tester) async {
       await monter(tester, hauteur: 3000, sectionCompte: const Text('Section du compte'));
 
@@ -577,7 +603,9 @@ void main() {
     setUp(() {
       adaptateur = FakeHttpClientAdapter();
       final dio = dioDeTest(adaptateur);
-      profilReel = ProfileCubit(ProfileRepositoryImpl(ProfileRemoteDatasource(dio)));
+      profilReel = ProfileCubit(
+        ProfileRepositoryImpl(ProfileRemoteDatasource(dio), lecteur: LecteurAvecCache(CacheLecturesMemoire())),
+      );
       trustScoreReel = TrustScoreCubit(TrustScoreRepositoryImpl(TrustScoreRemoteDatasource(dio)));
     });
 

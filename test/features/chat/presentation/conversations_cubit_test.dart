@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kartier_mobile/core/error/failures.dart';
+import 'package:kartier_mobile/core/hors_ligne/lecture.dart';
 import 'package:kartier_mobile/features/chat/presentation/viewmodels/conversations_cubit.dart';
 
 import '../../../helpers/erreurs_reseau.dart';
@@ -35,7 +37,7 @@ void main() {
   });
 
   test('load en échec : message d’erreur affichable', () async {
-    depot.erreurConversations = erreurHorsLigne();
+    depot.erreurConversations = erreurHttp(500);
 
     final etats = await etatsEmisPendant(cubit, cubit.load);
 
@@ -43,6 +45,32 @@ void main() {
       ConversationsLoading(),
       ConversationsError('Impossible de charger les conversations'),
     ]);
+  });
+
+  test('hors ligne sans copie : message qui l’explique (#15)', () async {
+    depot.erreurConversations = const NetworkFailure();
+
+    final etats = await etatsEmisPendant(cubit, cubit.load);
+
+    expect(etats, [ConversationsLoading(), ConversationsError(ConversationsCubit.messageHorsLigne)]);
+  });
+
+  test('liste venue de la copie locale : sa provenance est dans l’état (#15)', () async {
+    final copie = DuCache(enregistreLe: DateTime.utc(2026, 12, 25, 18), cause: CauseIndisponibilite.horsLigne);
+    depot
+      ..conversations = [conversationDeTest('conv-1')]
+      ..provenanceConversations = copie;
+
+    final etats = await etatsEmisPendant(cubit, cubit.load);
+
+    expect(etats, [ConversationsLoading(), ConversationsLoaded(depot.conversations, provenance: copie)]);
+    expect(etats.last, isNot(ConversationsLoaded(depot.conversations)));
+  });
+
+  test('page fermée pendant la lecture : rien n’est émis, sans erreur', () async {
+    final lecture = cubit.load();
+    await cubit.close();
+    await lecture;
   });
 
   test('un nouvel appel après une erreur recharge la liste', () async {

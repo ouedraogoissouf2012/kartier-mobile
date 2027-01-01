@@ -33,6 +33,14 @@ dependencies:
   # Stockage local
   flutter_secure_storage: ^9.0.0
   shared_preferences: ^2.2.3
+  # Hors ligne (#15) : cache des lectures et file d'envoi des messages, chiffrés au repos (AES-256,
+  # clé dans flutter_secure_storage). Hive Community Edition (Apache-2.0 / BSD-3-Clause, IO Design
+  # Team), suite maintenue de Hive, abandonné depuis 2022 ; pur Dart ; accepte `web` 0.5.1, que fige
+  # firebase_messaging 14.9.4 (drift et sqlite3 récents exigent web ^1.0.0). Choix comparé dans la PR.
+  hive_ce: ^2.26.5
+  # Changements de connectivité du système (BSD-3-Clause, Flutter Community) : relancent la file
+  # d'envoi au retour du réseau. Simple déclencheur : seule une requête réussie prouve le réseau.
+  connectivity_plus: ^7.3.2
 
   # Cartes & Géolocalisation
   google_maps_flutter: ^2.6.1
@@ -65,8 +73,8 @@ dependencies:
   record: ^6.0.0
   # Lecture (MIT, Blue Fire) : MediaPlayer d'Android, fichier local ; aucune permission.
   audioplayers: ^6.7.1
-  # Cache privé de l'application (déjà tiré par google_fonts et audioplayers) : fichiers
-  # d'enregistrement et messages vocaux téléchargés.
+  # Répertoire et cache privés de l'application (déjà tirés par google_fonts et audioplayers) :
+  # coffre local du mode hors ligne (#15), enregistrements et messages vocaux téléchargés (#13).
   path_provider: ^2.1.5
 
   # Notifications push

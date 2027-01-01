@@ -21,8 +21,10 @@ import 'package:kartier_mobile/main.dart';
 
 import '../../../helpers/accessibilite.dart';
 import '../../kyc/fakes/fakes_kyc.dart' show FakeReglagesApplication;
+import '../fakes/envois_exemples.dart';
 import '../fakes/fake_chat_repository.dart';
 import '../fakes/fakes_vocal.dart';
+import 'montage_chat_page.dart';
 
 const _cheminEnregistrement = '/cache/messages-vocaux/enregistrements/enr-1.m4a';
 
@@ -84,16 +86,11 @@ void main() {
     tester.view.devicePixelRatio = 3;
     tester.view.physicalSize = Size(largeur * 3, 800 * 3);
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(
+    await tester.pumpWidget(ecranDeConversation(
+      chat: chat,
+      enregistrement: enregistrement,
+      lecture: lecture,
       theme: (theme ?? buildTheme)(),
-      home: MultiBlocProvider(
-        providers: [
-          BlocProvider.value(value: chat),
-          BlocProvider.value(value: enregistrement),
-          BlocProvider.value(value: lecture),
-        ],
-        child: const ChatPage(conversationId: 'conv-1', interlocuteurNom: 'Awa Koné', currentUserId: 'u-client-1'),
-      ),
     ));
     await tester.pumpAndSettle();
   }
@@ -138,6 +135,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(depotChat.envois, [(conversationId: 'conv-1', contenu: 'À demain')]);
+      // Depuis la file d'envoi hors ligne (#15), le texte s'affiche quand la file annonce son dépôt :
+      // on annonce exactement le texte déposé.
+      depotChat.publierFile([envoiDeTest('a', contenu: depotChat.envois.single.contenu)]);
+      await tester.pumpAndSettle();
       expect(find.text('À demain'), findsOneWidget);
       expect(find.byTooltip(LibellesVocal.enregistrer), findsOneWidget);
     });

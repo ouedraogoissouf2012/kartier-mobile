@@ -1,9 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kartier_mobile/core/error/failures.dart';
+import 'package:kartier_mobile/core/hors_ligne/lecteur_avec_cache.dart';
+import 'package:kartier_mobile/core/hors_ligne/lecture.dart';
 import 'package:kartier_mobile/features/profile/data/datasources/profile_remote_datasource.dart';
 import 'package:kartier_mobile/features/profile/data/repositories/profile_repository_impl.dart';
 import 'package:kartier_mobile/features/services/domain/entities/service_offert.dart';
 
+import '../../../helpers/cache_lectures_memoire.dart';
 import '../../../helpers/fake_http_client_adapter.dart';
 import '../fakes/reponses_backend_profil.dart';
 
@@ -11,11 +14,13 @@ const _cheminProfil = '/users/$idPrestataireProfil/profile';
 
 void main() {
   late FakeHttpClientAdapter adaptateur;
+  late CacheLecturesMemoire cache;
   late ProfileRepositoryImpl depot;
 
   setUp(() {
     adaptateur = FakeHttpClientAdapter();
-    depot = ProfileRepositoryImpl(ProfileRemoteDatasource(dioDeTest(adaptateur)));
+    cache = CacheLecturesMemoire();
+    depot = ProfileRepositoryImpl(ProfileRemoteDatasource(dioDeTest(adaptateur)), lecteur: LecteurAvecCache(cache));
   });
 
   group('getProfile (profil public)', () {
@@ -88,22 +93,54 @@ void main() {
     test('GET /users/me : mon profil', () async {
       adaptateur.repondre('GET', '/users/me', corps: profilPrestataireBackend());
 
-      final profil = await depot.getMyProfile();
+      final lecture = await depot.getMyProfile();
+      final profil = lecture.donnees;
 
+      expect(lecture.provenance, const DuServeur());
       expect(profil.id, idPrestataireProfil);
       expect(profil.services, hasLength(2));
     });
 
-    test('GET /users/me hors ligne : NetworkFailure', () async {
+    test('GET /users/me hors ligne sans copie : NetworkFailure', () async {
       adaptateur.couperReseau('GET', '/users/me');
 
       await expectLater(depot.getMyProfile(), throwsA(isA<NetworkFailure>()));
     });
 
+    test('hors ligne : mon profil et mes statistiques depuis leur copie, avec leur date (#15)', () async {
+      adaptateur
+        ..repondre('GET', '/users/me', corps: profilPrestataireBackend())
+        ..repondre('GET', '/users/me/stats', corps: statsBackend);
+      await depot.getMyProfile();
+      await depot.getMesStats();
+      adaptateur
+        ..couperReseau('GET', '/users/me')
+        ..couperReseau('GET', '/users/me/stats');
+
+      final profil = await depot.getMyProfile();
+      final stats = await depot.getMesStats();
+
+      expect(profil.donnees.nom, 'Awa Koné');
+      expect(profil.donnees.evaluations, isNotEmpty);
+      expect(stats.donnees.totalDemandes, 12);
+      final copie = DuCache(enregistreLe: instantCopieDeTest, cause: CauseIndisponibilite.horsLigne);
+      expect(profil.provenance, copie);
+      expect(stats.provenance, copie);
+    });
+
+    test('profil public : jamais copié sur l’appareil (email et téléphone d’un tiers)', () async {
+      adaptateur.repondre('GET', _cheminProfil, corps: profilPrestataireBackend());
+      await depot.getProfile(idPrestataireProfil);
+      adaptateur.couperReseau('GET', _cheminProfil);
+
+      expect(cache.ecritures, isEmpty);
+      await expectLater(depot.getProfile(idPrestataireProfil), throwsA(isA<NetworkFailure>()));
+    });
+
     test('GET /users/me/stats : compteurs du prestataire', () async {
       adaptateur.repondre('GET', '/users/me/stats', corps: statsBackend);
 
-      final stats = await depot.getMesStats();
+      final stats = (await depot.getMesStats()).donnees;
 
       expect(stats.totalDemandes, 12);
       expect(stats.demandesAcceptees, 3);
