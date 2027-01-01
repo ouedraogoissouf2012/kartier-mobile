@@ -1,6 +1,7 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 
+import '../core/configuration/configuration_serveur.dart';
 import '../core/network/api_client.dart';
 import '../core/plateforme/reglages_application.dart';
 import '../features/auth/data/datasources/auth_remote_datasource.dart';
@@ -54,11 +55,13 @@ import '../features/trust_score/domain/repositories/trust_score_repository.dart'
 
 final GetIt getIt = GetIt.instance;
 
-Future<void> configureDependencies() async {
+/// [configuration] : adresse du serveur de cette compilation, validée au démarrage (#22).
+Future<void> configureDependencies(ConfigurationServeur configuration) async {
   // ── Core ──────────────────────────────────────────────────────────────────
   const storage = FlutterSecureStorage();
   getIt.registerSingleton<FlutterSecureStorage>(storage);
-  getIt.registerSingleton<ApiClient>(ApiClient(storage));
+  getIt.registerSingleton<ConfigurationServeur>(configuration);
+  getIt.registerSingleton<ApiClient>(ApiClient(storage, configuration: configuration));
   getIt.registerSingleton<ReglagesApplication>(const ReglagesApplicationSysteme());
 
   // ── Auth ──────────────────────────────────────────────────────────────────
@@ -92,7 +95,7 @@ Future<void> configureDependencies() async {
 
   // ── Chat ──────────────────────────────────────────────────────────────────
   getIt.registerFactory<ChatRemoteDatasource>(
-    () => ChatRemoteDatasource(getIt<ApiClient>().dio),
+    () => ChatRemoteDatasource(getIt<ApiClient>().dio, configuration: getIt()),
   );
   getIt.registerFactory<ChatRepository>(
     () => ChatRepositoryImpl(getIt(), getIt()),

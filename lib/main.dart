@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'core/theme/couleurs_mise_en_avant.dart';
 import 'core/theme/couleurs_statut.dart';
 import 'core/theme/theme_cubit.dart';
+import 'core/configuration/configuration_serveur.dart';
+import 'core/configuration/demarrage_configuration.dart';
 import 'features/auth/presentation/viewmodels/auth_cubit.dart';
 import 'features/chat/domain/services/fichiers_vocaux.dart';
 import 'injection/injection.dart';
@@ -75,12 +77,17 @@ class KColorsDark {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Adresse du serveur de cette compilation (#22) : invalide, l'application s'arrête sur un écran qui l'explique,
+  // sans contacter aucun serveur ni se rabattre sur une autre adresse.
+  final configuration =
+      configurationAuDemarrage(lire: ConfigurationServeur.deCetteCompilation, afficher: runApp);
+  if (configuration == null) return;
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.dark,
   ));
   final prefs = await SharedPreferences.getInstance();
-  await configureDependencies();
+  await configureDependencies(configuration);
   getIt.registerSingleton<ThemeCubit>(ThemeCubit(prefs));
   // Messages vocaux (#13) : restes d'une session interrompue (enregistrement abandonné, écoutes
   // téléchargées) effacés du cache privé. Sans attendre : un enregistrement demandé entre-temps attend

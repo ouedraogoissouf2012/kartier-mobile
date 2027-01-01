@@ -54,3 +54,9 @@ lib/injection/injection.config.dart
 # ===== LOGS =====
 *.log
 hs_err_pid*.log
+
+# ===== CONFIGURATION DU SERVEUR (#22) =====
+# Fichiers locaux de --dart-define-from-file : l'adresse d'un poste de développement n'est jamais versionnée.
+# Seuls les exemples (*.exemple.json) le sont ; voir README.md, « Configuration du serveur ».
+/config/environnements/*.json
+!/config/environnements/*.exemple.json
