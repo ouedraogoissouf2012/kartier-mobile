@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../domain/entities/service_offert.dart';
+import '../pertinence/legende_classement.dart';
 import '../viewmodels/search_cubit.dart';
 import '../widgets/categorie_filter_bar.dart';
 import '../widgets/service_card.dart';
@@ -95,20 +96,30 @@ class _SearchPageState extends State<SearchPage> {
   }
 }
 
+/// Les résultats dans l'ordre exact du serveur, du plus pertinent au moins pertinent (#17) :
+/// chaque carte reçoit son rang, qui décide du badge « Meilleure correspondance ».
 class _ListView extends StatelessWidget {
   final List<ServiceOffert> services;
   const _ListView({required this.services});
 
   @override
   Widget build(BuildContext context) {
+    // La légende n'apparaît que si le serveur a classé par pertinence (au moins un résultat en
+    // porte une) : un serveur d'avant #13 classait par distance.
+    final enTete = services.any((s) => s.pertinence != null) ? 1 : 0;
     return ListView.separated(
       padding: const EdgeInsets.all(16),
-      itemCount: services.length,
+      itemCount: enTete + services.length,
       separatorBuilder: (_, __) => const SizedBox(height: 12),
-      itemBuilder: (context, i) => ServiceCard(
-        service: services[i],
-        onTap: () => context.push('/profile/${services[i].prestataireId}'),
-      ),
+      itemBuilder: (context, i) {
+        if (i < enTete) return const LegendeClassement();
+        final service = services[i - enTete];
+        return ServiceCard(
+          service: service,
+          rang: i - enTete + 1,
+          onTap: () => context.push('/profile/${service.prestataireId}'),
+        );
+      },
     );
   }
 }

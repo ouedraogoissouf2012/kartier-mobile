@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
 import '../../../../core/error/cause_echec_chargement.dart';
 import '../../../../core/error/failures.dart';
+import '../../../../core/hors_ligne/lecture.dart';
 import '../../domain/entities/prestataire_profile.dart';
 import '../../domain/repositories/profile_repository.dart';
 
@@ -15,8 +16,13 @@ class ProfileLoading extends ProfileState {}
 class ProfileLoaded extends ProfileState {
   final PrestataireProfile profile;
   final PrestataireStats? stats;
-  ProfileLoaded(this.profile, {this.stats});
-  @override List<Object?> get props => [profile.id, stats];
+
+  /// D'où vient le profil affiché (#15) : copie locale quand le serveur est indisponible (mon
+  /// profil seulement).
+  final Provenance provenance;
+
+  ProfileLoaded(this.profile, {this.stats, this.provenance = const DuServeur()});
+  @override List<Object?> get props => [profile.id, stats, provenance];
 }
 
 class ProfileError extends ProfileState {
@@ -43,13 +49,14 @@ class ProfileCubit extends Cubit<ProfileState> {
       _charger(() async => ProfileLoaded(await _repository.getProfile(userId)));
 
   Future<void> loadMyProfile() => _charger(() async {
-        final results = await Future.wait([
-          _repository.getMyProfile(),
-          _repository.getMesStats(),
-        ]);
+        // Future.wait rend l'échec d'origine (une Failure) : la page en tire sa cause.
+        final resultats = await Future.wait<Object>([_repository.getMyProfile(), _repository.getMesStats()]);
+        final profil = resultats[0] as Lecture<PrestataireProfile>;
+        final stats = resultats[1] as Lecture<PrestataireStats>;
         return ProfileLoaded(
-          results[0] as PrestataireProfile,
-          stats: results[1] as PrestataireStats,
+          profil.donnees,
+          stats: stats.donnees,
+          provenance: provenanceCombinee([profil.provenance, stats.provenance]),
         );
       });
 

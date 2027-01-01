@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import '../../../../core/hors_ligne/bandeau_hors_ligne.dart';
+import '../../../../core/hors_ligne/lecture.dart';
 import '../../domain/entities/demande.dart';
 import '../../domain/repositories/demande_repository.dart';
 import '../../../../injection/injection.dart';
 import '../../../revue/presentation/demande_evaluee.dart';
 import '../../../revue/presentation/widgets/bouton_evaluation.dart';
+import '../echec_lecture_demandes.dart';
 import '../widgets/statut_chip.dart';
 
 class DemandesRecuesPage extends StatefulWidget {
@@ -14,7 +17,7 @@ class DemandesRecuesPage extends StatefulWidget {
 }
 
 class _DemandesRecuesPageState extends State<DemandesRecuesPage> {
-  late Future<List<Demande>> _future;
+  late Future<Lecture<List<Demande>>> _future;
 
   @override
   void initState() {
@@ -28,9 +31,7 @@ class _DemandesRecuesPageState extends State<DemandesRecuesPage> {
         demandeId: d.id,
         statut: statut,
       );
-      setState(() {
-        _future = getIt<DemandeRepository>().getDemandesRecues();
-      });
+      _recharger();
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -40,47 +41,60 @@ class _DemandesRecuesPageState extends State<DemandesRecuesPage> {
     }
   }
 
+  void _recharger() {
+    setState(() {
+      _future = getIt<DemandeRepository>().getDemandesRecues();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Demandes reçues')),
-      body: FutureBuilder<List<Demande>>(
+      body: FutureBuilder<Lecture<List<Demande>>>(
         future: _future,
         builder: (context, snap) {
           if (snap.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
           if (snap.hasError) {
-            return Center(child: Text('Erreur : ${snap.error}'));
+            return Center(child: Text(messageEchecLectureDemandes(snap.error!)));
           }
-          final demandes = snap.data ?? [];
-          if (demandes.isEmpty) {
-            return const Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.inbox_outlined, size: 64, color: Colors.grey),
-                  SizedBox(height: 16),
-                  Text('Aucune demande reçue', style: TextStyle(color: Colors.grey)),
-                ],
-              ),
-            );
-          }
-          return RefreshIndicator(
-            onRefresh: () async {
-              setState(() {
-                _future = getIt<DemandeRepository>().getDemandesRecues();
-              });
-            },
-            child: ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: demandes.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
-              itemBuilder: (context, i) =>
-                  _DemandeRecueCard(demande: demandes[i], onUpdateStatut: _updateStatut),
-            ),
+          final lecture = snap.data!;
+          final provenance = lecture.provenance;
+          return Column(
+            children: [
+              // Hors ligne (#15) : la copie enregistrée, et sa date.
+              if (provenance is DuCache) BandeauHorsLigne(copie: provenance, onActualiser: _recharger),
+              Expanded(child: _liste(lecture.donnees)),
+            ],
           );
         },
+      ),
+    );
+  }
+
+  Widget _liste(List<Demande> demandes) {
+    if (demandes.isEmpty) {
+      return const Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.inbox_outlined, size: 64, color: Colors.grey),
+            SizedBox(height: 16),
+            Text('Aucune demande reçue', style: TextStyle(color: Colors.grey)),
+          ],
+        ),
+      );
+    }
+    return RefreshIndicator(
+      onRefresh: () async => _recharger(),
+      child: ListView.separated(
+        padding: const EdgeInsets.all(16),
+        itemCount: demandes.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 8),
+        itemBuilder: (context, i) =>
+            _DemandeRecueCard(demande: demandes[i], onUpdateStatut: _updateStatut),
       ),
     );
   }

@@ -1,29 +1,35 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kartier_mobile/core/error/failures.dart';
 import 'package:kartier_mobile/core/constants/app_constants.dart';
 import 'package:kartier_mobile/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:kartier_mobile/features/auth/data/models/auth_response_model.dart';
+import 'package:kartier_mobile/features/auth/data/models/utilisateur_enregistre.dart';
 import 'package:kartier_mobile/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:kartier_mobile/features/auth/domain/entities/demande_inscription.dart';
 import 'package:kartier_mobile/features/auth/domain/entities/role_inscription.dart';
 import 'package:kartier_mobile/features/auth/domain/entities/user.dart';
 
+import '../../../helpers/donnees_locales_memoire.dart';
 import '../../../helpers/fake_http_client_adapter.dart';
 import '../fakes/reponses_backend_auth.dart';
 
 void main() {
   late FakeHttpClientAdapter adaptateur;
   late Map<String, String> stockage;
+  late DonneesLocalesMemoire donnees;
   late AuthRepositoryImpl depot;
 
   setUp(() {
     adaptateur = FakeHttpClientAdapter();
     stockage = <String, String>{};
     FlutterSecureStorage.setMockInitialValues(stockage);
+    donnees = DonneesLocalesMemoire();
     depot = AuthRepositoryImpl(
       AuthRemoteDatasource(dioDeTest(adaptateur)),
       const FlutterSecureStorage(),
+      donneesLocales: donnees,
     );
   });
 
@@ -43,6 +49,26 @@ void main() {
       expect(resultat.user.nom, 'Awa Koné');
       expect(resultat.user.email, 'awa@example.com');
       expect(resultat.user.role, UserRole.prestataire);
+    });
+
+    test('enregistre l’utilisateur (session hors ligne) et réserve les données locales à ce compte', () async {
+      adaptateur.repondre('POST', '/auth/login', corps: authResponseBackend());
+
+      await depot.login(email: 'awa@example.com', password: 'mot-de-passe-test');
+
+      final enregistre = UtilisateurEnregistre.depuisJson(stockage[AppConstants.userKey])!;
+      expect(enregistre.id, '6f1c2a9e-0000-4000-8000-000000000001');
+      expect(enregistre.role, UserRole.prestataire);
+      expect(donnees.journal, ['réservées à 6f1c2a9e-0000-4000-8000-000000000001']);
+    });
+
+    test('données locales d’un autre compte impossibles à effacer : connexion refusée, rien enregistré',
+        () async {
+      adaptateur.repondre('POST', '/auth/login', corps: authResponseBackend());
+      donnees.erreurReservation = Exception('Keystore indisponible');
+
+      await expectLater(depot.login(email: 'awa@example.com', password: 'mot-de-passe-test'), throwsException);
+      expect(stockage, isEmpty, reason: 'ni jeton ni utilisateur : la session ne s’ouvre pas sur les données d’autrui');
     });
 
     test('identifiants refusés (401) : lève et n’enregistre aucun jeton', () async {
@@ -97,6 +123,8 @@ void main() {
       });
       expect(stockage[AppConstants.tokenKey], 'jeton-serveur');
       expect(resultat.user.role, UserRole.client);
+      expect(UtilisateurEnregistre.depuisJson(stockage[AppConstants.userKey])!.role, UserRole.client);
+      expect(donnees.journal, hasLength(1));
     });
 
     test('prestataire : rôle « PRESTATAIRE », la seule autre valeur de RoleInscription du backend',
@@ -157,14 +185,36 @@ void main() {
       expect(await depot.getToken(), 'jeton-stocke');
     });
 
-    test('logout supprime le jeton et seulement lui', () async {
+    test('logout : jeton, utilisateur enregistré et données locales effacés ; le reste gardé', () async {
       stockage
         ..[AppConstants.tokenKey] = 'jeton-stocke'
+        ..[AppConstants.userKey] = '{"id":"u1"}'
         ..['autre_cle'] = 'conservee';
 
       await depot.logout();
 
       expect(stockage, {'autre_cle': 'conservee'});
+      expect(donnees.journal, ['purgées']);
+    });
+
+    test('logout : une purge des données locales en échec n’empêche pas la déconnexion', () async {
+      stockage[AppConstants.tokenKey] = 'jeton-stocke';
+      donnees.erreurPurge = StateError('Keystore indisponible');
+
+      await depot.logout();
+
+      expect(stockage, isEmpty);
+    });
+
+    test('getUtilisateurEnregistre : relu après connexion ; null sans connexion ou si illisible', () async {
+      expect(await depot.getUtilisateurEnregistre(), isNull);
+
+      adaptateur.repondre('POST', '/auth/login', corps: authResponseBackend());
+      await depot.login(email: 'awa@example.com', password: 'mot-de-passe-test');
+      expect((await depot.getUtilisateurEnregistre())!.nom, 'Awa Koné');
+
+      stockage[AppConstants.userKey] = 'pas du json';
+      expect(await depot.getUtilisateurEnregistre(), isNull);
     });
   });
 
@@ -185,13 +235,16 @@ void main() {
           'le mobile le décode avec AuthResponseModel, qui exige `token` et `userId`.',
     );
 
-    test('erreur serveur : propagée à l’appelant', () async {
+    test('jeton refusé (401) : UnauthorizedFailure, pour que la session soit fermée', () async {
       adaptateur.repondre('GET', '/users/me', statut: 401, corps: {'status': 401});
 
-      await expectLater(
-        depot.getCurrentUser(),
-        throwsA(isA<DioException>().having((e) => e.response?.statusCode, 'statut', 401)),
-      );
+      await expectLater(depot.getCurrentUser(), throwsA(isA<UnauthorizedFailure>()));
+    });
+
+    test('hors ligne : NetworkFailure, pour que la session soit gardée (#25)', () async {
+      adaptateur.couperReseau('GET', '/users/me');
+
+      await expectLater(depot.getCurrentUser(), throwsA(isA<NetworkFailure>()));
     });
   });
 

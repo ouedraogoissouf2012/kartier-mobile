@@ -1,3 +1,4 @@
+import 'package:kartier_mobile/core/hors_ligne/lecture.dart';
 import 'package:kartier_mobile/features/demandes/domain/entities/demande.dart';
 import 'package:kartier_mobile/features/demandes/domain/repositories/demande_repository.dart';
 import 'package:kartier_mobile/features/services/domain/entities/service_offert.dart';
@@ -42,6 +43,9 @@ class FakeDemandeRepository implements DemandeRepository {
   List<Demande> mesDemandes;
   List<Demande> demandesRecues;
 
+  /// Provenance des lectures (copie locale hors ligne, #15).
+  Provenance provenance = const DuServeur();
+
   Object? erreurLecture;
   Object? erreurMiseAJour;
   Object? erreurCreation;
@@ -76,19 +80,19 @@ class FakeDemandeRepository implements DemandeRepository {
   }
 
   @override
-  Future<List<Demande>> getMesDemandes() async {
+  Future<Lecture<List<Demande>>> getMesDemandes() async {
     nbLecturesMesDemandes++;
     final erreur = erreurLecture;
     if (erreur != null) throw erreur;
-    return List.of(mesDemandes);
+    return Lecture(List.of(mesDemandes), provenance);
   }
 
   @override
-  Future<List<Demande>> getDemandesRecues() async {
+  Future<Lecture<List<Demande>>> getDemandesRecues() async {
     nbLecturesRecues++;
     final erreur = erreurLecture;
     if (erreur != null) throw erreur;
-    return List.of(demandesRecues);
+    return Lecture(List.of(demandesRecues), provenance);
   }
 
   @override

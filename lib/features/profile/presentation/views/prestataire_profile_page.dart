@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/error/cause_echec_chargement.dart';
+import '../../../../core/hors_ligne/bandeau_hors_ligne.dart';
+import '../../../../core/hors_ligne/lecture.dart';
 import '../../../trust_score/presentation/viewmodels/trust_score_cubit.dart';
 import '../../../trust_score/presentation/widgets/section_trust_score.dart';
 import '../../../chat/presentation/viewmodels/ouverture_conversation_cubit.dart';
@@ -89,9 +91,11 @@ class _PrestataireProfilePageState extends State<PrestataireProfilePage> {
       appBar: monProfil ? null : AppBar(title: const Text('Profil prestataire')),
       body: BlocBuilder<ProfileCubit, ProfileState>(
         builder: (context, etat) => switch (etat) {
-          ProfileLoaded(:final profile, :final stats) => _ProfilCharge(
+          ProfileLoaded(:final profile, :final stats, :final provenance) => _ProfilCharge(
               profil: profile,
               stats: stats,
+              provenance: provenance,
+              onActualiser: _chargerProfil,
               monProfil: monProfil,
               sectionCompte: monProfil ? widget.sectionCompte : null,
             ),
@@ -129,10 +133,19 @@ class _PrestataireProfilePageState extends State<PrestataireProfilePage> {
 }
 
 class _ProfilCharge extends StatelessWidget {
-  const _ProfilCharge({required this.profil, required this.stats, required this.monProfil, this.sectionCompte});
+  const _ProfilCharge({
+    required this.profil,
+    required this.stats,
+    required this.provenance,
+    required this.onActualiser,
+    required this.monProfil,
+    this.sectionCompte,
+  });
 
   final PrestataireProfile profil;
   final PrestataireStats? stats;
+  final Provenance provenance;
+  final VoidCallback onActualiser;
   final bool monProfil;
   final Widget? sectionCompte;
 
@@ -143,8 +156,12 @@ class _ProfilCharge extends StatelessWidget {
     final statistiques = stats;
     final compte = sectionCompte;
 
+    final copie = provenance;
     return CustomScrollView(
       slivers: [
+        // Hors ligne (#15) : mon profil vient de sa copie locale ; l'indicateur dit de quand.
+        if (copie is DuCache)
+          SliverToBoxAdapter(child: BandeauHorsLigne(copie: copie, onActualiser: onActualiser)),
         SliverToBoxAdapter(
           child: EnteteProfil(
             profil: profil,

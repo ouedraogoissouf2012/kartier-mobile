@@ -6,7 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../auth/presentation/viewmodels/auth_cubit.dart';
 import '../../../chat/domain/repositories/chat_repository.dart';
 import '../../../chat/presentation/viewmodels/conversations_cubit.dart';
-import '../../../chat/presentation/views/conversations_page.dart';
+import '../../../chat/presentation/views/onglet_messages.dart';
 import '../../../kyc/domain/repositories/kyc_repository.dart';
 import '../../../kyc/presentation/viewmodels/apercu_kyc_cubit.dart';
 import '../../../kyc/presentation/widgets/tuile_verification_identite.dart';
@@ -16,6 +16,7 @@ import '../../../notifications/presentation/widgets/bouton_notifications.dart';
 import '../../../profile/domain/repositories/profile_repository.dart';
 import '../../../profile/presentation/viewmodels/profile_cubit.dart';
 import '../../../profile/presentation/views/prestataire_profile_page.dart';
+import '../../../services/domain/services/localisation_appareil.dart';
 import '../../../services/domain/usecases/search_services_usecase.dart';
 import '../../../services/presentation/viewmodels/search_cubit.dart';
 import '../../../services/presentation/views/search_page.dart';
@@ -172,12 +173,12 @@ class _HomePageScaffold extends StatelessWidget {
           index: currentIndex,
           children: [
             BlocProvider(
-              create: (_) => SearchCubit(getIt<SearchServicesUseCase>()),
+              create: (_) => SearchCubit(getIt<SearchServicesUseCase>(), getIt<LocalisationAppareil>()),
               child: const SearchPage(),
             ),
             BlocProvider(
               create: (_) => ConversationsCubit(getIt<ChatRepository>())..load(),
-              child: _MessagesTab(currentUserId: userId),
+              child: OngletMessages(currentUserId: userId),
             ),
             MultiBlocProvider(
               providers: [
@@ -296,77 +297,6 @@ class _NavItem {
   final IconData activeIcon;
   final String label;
   const _NavItem({required this.icon, required this.activeIcon, required this.label});
-}
-
-// ── Messages Tab ──────────────────────────────────────────────────────────────
-
-class _MessagesTab extends StatelessWidget {
-  final String currentUserId;
-
-  const _MessagesTab({required this.currentUserId});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF7F4F0),
-      appBar: AppBar(
-        title: Text(
-          'Messages',
-          style: GoogleFonts.spaceGrotesk(
-            fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: -0.3,
-          ),
-        ),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF1A0A00),
-        elevation: 0,
-        scrolledUnderElevation: 1,
-        shadowColor: const Color(0x12000000),
-      ),
-      body: BlocBuilder<ConversationsCubit, ConversationsState>(
-        builder: (context, state) {
-          if (state is ConversationsLoading || state is ConversationsInitial) {
-            return const Center(
-              child: CircularProgressIndicator(color: Color(0xFFE07B39)),
-            );
-          }
-          if (state is ConversationsError) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.error_outline_rounded, size: 48, color: Colors.grey),
-                  const SizedBox(height: 16),
-                  Text(state.message, style: const TextStyle(color: Colors.grey)),
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: () => context.read<ConversationsCubit>().load(),
-                    child: const Text('Réessayer'),
-                  ),
-                ],
-              ),
-            );
-          }
-          if (state is ConversationsLoaded) {
-            return RefreshIndicator(
-              color: const Color(0xFFE07B39),
-              onRefresh: () => context.read<ConversationsCubit>().load(),
-              child: ConversationsPage(
-                conversations: state.conversations,
-                currentUserId: currentUserId,
-                onTap: (conv) {
-                  final interlocuteur = conv.interlocuteurNom(currentUserId);
-                  context.push(
-                    '/chat/${conv.id}?nom=${Uri.encodeComponent(interlocuteur)}',
-                  );
-                },
-              ),
-            );
-          }
-          return const SizedBox.shrink();
-        },
-      ),
-    );
-  }
 }
 
 // ── Profil Client Tab ─────────────────────────────────────────────────────────

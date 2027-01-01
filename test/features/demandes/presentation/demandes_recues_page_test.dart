@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kartier_mobile/core/error/failures.dart';
+import 'package:kartier_mobile/core/hors_ligne/lecture.dart';
 import 'package:kartier_mobile/features/demandes/domain/entities/demande.dart';
 import 'package:kartier_mobile/features/demandes/domain/repositories/demande_repository.dart';
 import 'package:kartier_mobile/features/demandes/presentation/views/demandes_recues_page.dart';
@@ -69,6 +71,36 @@ void main() {
 
     expect(find.textContaining('Erreur'), findsOneWidget);
     expect(find.byType(Card), findsNothing);
+  });
+
+  testWidgets('accès refusé : le motif simple, sans statut HTTP ni nom d’exception', (tester) async {
+    depot.erreurLecture = const ForbiddenFailure();
+
+    await monterPage(tester);
+
+    expect(find.text('Erreur : Accès refusé'), findsOneWidget);
+  });
+
+  testWidgets('hors ligne (#15) : la copie, sous l’indicateur ; actions toujours visibles', (tester) async {
+    depot
+      ..demandesRecues = [demandeDeTest('dem-1')]
+      ..provenance = DuCache(enregistreLe: DateTime(2026, 12, 25, 18, 30), cause: CauseIndisponibilite.horsLigne);
+
+    await monterPage(tester);
+
+    expect(find.text('Hors ligne · données du 25/12/2026 à 18:30'), findsOneWidget);
+    expect(find.text('Fuite sous l’évier'), findsOneWidget);
+    expect(find.text('Accepter'), findsOneWidget);
+  });
+
+  testWidgets('hors ligne (#15) : « Actualiser » relit la liste', (tester) async {
+    depot.provenance = DuCache(enregistreLe: DateTime(2026, 12, 25, 18, 30), cause: CauseIndisponibilite.horsLigne);
+    await monterPage(tester);
+
+    await tester.tap(find.text('Actualiser'));
+    await tester.pump();
+
+    expect(depot.nbLecturesRecues, 2);
   });
 
   testWidgets('demande ouverte : « Accepter » la passe à EN_COURS et propose de la terminer',

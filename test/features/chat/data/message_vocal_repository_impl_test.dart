@@ -200,7 +200,7 @@ void main() {
 
     test('client de l’application : le jeton du participant accompagne l’écoute', () async {
       FlutterSecureStorage.setMockInitialValues(<String, String>{AppConstants.tokenKey: 'jeton-participant'});
-      final client = ApiClient(const FlutterSecureStorage());
+      final client = ApiClient(const FlutterSecureStorage(), configuration: configurationDeTest);
       client.dio.httpClientAdapter = adaptateur;
       final depotReel = MessageVocalRepositoryImpl(MessageVocalRemoteDatasource(client.dio));
       adaptateur.repondreOctets('GET', '/messages/audio/m1', octetsAudio, typeContenu: 'audio/mp4');

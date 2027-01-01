@@ -1,10 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kartier_mobile/core/error/failures.dart';
 import 'package:kartier_mobile/features/services/data/datasources/service_remote_datasource.dart';
 import 'package:kartier_mobile/features/services/data/repositories/service_repository_impl.dart';
 import 'package:kartier_mobile/features/services/domain/entities/service_offert.dart';
 import 'package:kartier_mobile/features/trust_score/domain/entities/apercu_trust_score.dart';
 
 import '../../../helpers/fake_http_client_adapter.dart';
+import '../fakes/pertinences_exemples.dart';
 import '../fakes/reponses_backend_recherche.dart';
 
 void main() {
@@ -117,6 +119,79 @@ void main() {
       for (final brut in [-1, 101, 85.5, 85.0, '85', true]) {
         expect(await trustScoreDecode(brut), isNull, reason: '$brut');
       }
+    });
+  });
+
+  group('recherche : pertinence de chaque résultat et ordre du serveur (#17)', () {
+    test('chaque résultat porte sa pertinence, décodée à l’identique', () async {
+      final services = await rechercher([serviceTrouveNoteBackend(), serviceTrouveNouveauBackend()]);
+
+      expect(services.map((s) => s.pertinence), [pertinenceNote, pertinenceNouveau]);
+    });
+
+    test('l’ordre reçu est conservé tel quel : ni par score, ni par distance', () async {
+      // Ordre du serveur volontairement différent des deux tris qu'un client serait tenté de
+      // refaire : par score → c, a, b ; par distance → b, a, c.
+      final services = await rechercher([
+        serviceTrouveBackend(id: 'a', scoreMatching: 70.8, distanceKm: 1.25),
+        serviceTrouveBackend(id: 'b', scoreMatching: 64.0, distanceKm: 0.5),
+        serviceTrouveBackend(id: 'c', scoreMatching: 80.0, distanceKm: 3.0),
+      ]);
+
+      expect(services.map((s) => s.id), ['a', 'b', 'c']);
+      expect(services.map((s) => s.pertinence?.score), [70.8, 64.0, 80.0]);
+    });
+
+    test('pertinence incohérente : le résultat reste à son rang, sans pertinence, les autres intacts', () async {
+      final services = await rechercher([
+        serviceTrouveNoteBackend(),
+        {...serviceTrouveBackend(id: 'casse', scoreMatching: 70.0, distanceKm: 2.0), 'scoreMatching': '70'},
+        serviceTrouveNouveauBackend(),
+      ]);
+
+      expect(services.map((s) => s.id), [idServiceNote, 'casse', idServiceNouveau]);
+      expect(services.map((s) => s.pertinence), [pertinenceNote, null, pertinenceNouveau]);
+      expect(services[1].titre, 'Réparation de fuite');
+    });
+
+    test('serveur d’avant #13 (ni score ni détail) : aucun résultat n’a de pertinence', () async {
+      final services = await rechercher([serviceOffertBackend()]);
+
+      expect(services.single.pertinence, isNull);
+      expect(services.single.titre, 'Réparation de fuite');
+    });
+  });
+
+  group('recherche : échecs typés (socle de #44 et #50)', () {
+    test('pas de réseau : NetworkFailure', () async {
+      adaptateur.couperReseau('GET', '/services/search');
+
+      await expectLater(
+        depot.searchNearby(latitude: 5.35, longitude: -3.98),
+        throwsA(isA<NetworkFailure>()),
+      );
+    });
+
+    test('400 (coordonnées refusées) : ValidationFailure, avec le motif du serveur', () async {
+      adaptateur.repondre('GET', '/services/search', statut: 400, corps: {
+        'status': 400,
+        'message': 'Coordonnées invalides',
+        'timestamp': '2026-12-26T10:15:30',
+      });
+
+      await expectLater(
+        depot.searchNearby(latitude: 95, longitude: -3.98),
+        throwsA(isA<ValidationFailure>().having((f) => f.motif, 'motif', 'Coordonnées invalides')),
+      );
+    });
+
+    test('500 : ServerFailure, jamais l’exception de transport', () async {
+      adaptateur.repondre('GET', '/services/search', statut: 500, corps: {'message': 'boom'});
+
+      await expectLater(
+        depot.searchNearby(latitude: 5.35, longitude: -3.98),
+        throwsA(isA<ServerFailure>()),
+      );
     });
   });
 

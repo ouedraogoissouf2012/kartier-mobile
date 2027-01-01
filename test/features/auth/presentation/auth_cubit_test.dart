@@ -2,16 +2,19 @@ import 'dart:async';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kartier_mobile/core/error/failures.dart';
 import 'package:kartier_mobile/core/constants/app_constants.dart';
 import 'package:kartier_mobile/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:kartier_mobile/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:kartier_mobile/features/auth/domain/entities/demande_inscription.dart';
 import 'package:kartier_mobile/features/auth/domain/entities/role_inscription.dart';
+import 'package:kartier_mobile/features/auth/domain/entities/user.dart';
 import 'package:kartier_mobile/features/auth/domain/repositories/auth_repository.dart';
 import 'package:kartier_mobile/features/auth/domain/usecases/login_usecase.dart';
 import 'package:kartier_mobile/features/auth/domain/usecases/register_usecase.dart';
 import 'package:kartier_mobile/features/auth/presentation/viewmodels/auth_cubit.dart';
 
+import '../../../helpers/donnees_locales_memoire.dart';
 import '../../../helpers/erreurs_reseau.dart';
 import '../../../helpers/etats_emis.dart';
 import '../../../helpers/fake_http_client_adapter.dart';
@@ -90,7 +93,7 @@ void main() {
         final cubitReel = _cubitSur(
           AuthRepositoryImpl(
             AuthRemoteDatasource(dioDeTest(adaptateur)),
-            const FlutterSecureStorage(),
+            const FlutterSecureStorage(), donneesLocales: DonneesLocalesMemoire(),
           ),
         );
         addTearDown(cubitReel.close);
@@ -160,7 +163,7 @@ void main() {
       final cubitReel = _cubitSur(
         AuthRepositoryImpl(
           AuthRemoteDatasource(dioDeTest(adaptateur)),
-          const FlutterSecureStorage(),
+          const FlutterSecureStorage(), donneesLocales: DonneesLocalesMemoire(),
         ),
       );
       addTearDown(cubitReel.close);
@@ -258,32 +261,131 @@ void main() {
       expect(depot.nbDeconnexions, 0);
     });
 
-    test('jeton refusé par le serveur (401) : jeton supprimé, reste AuthInitial', () async {
+    for (final (statut, refus) in [(401, const UnauthorizedFailure()), (403, const ForbiddenFailure())]) {
+      test('jeton refusé par le serveur ($statut) : session fermée (jeton et données locales), reste AuthInitial',
+          () async {
+        depot
+          ..jetonStocke = 'jeton-expire'
+          ..utilisateurEnregistre = utilisateurPrestataire
+          ..erreurUtilisateurCourant = refus;
+
+        final etats = await etatsEmisPendant(cubit, cubit.restoreSession);
+
+        expect(etats, isEmpty);
+        expect(cubit.state, AuthInitial());
+        expect(depot.jetonStocke, isNull);
+        expect(depot.nbDeconnexions, 1);
+      });
+    }
+
+    test('hors ligne : la session est conservée (le jeton n’est pas supprimé, #25)', () async {
       depot
-        ..jetonStocke = 'jeton-expire'
-        ..erreurUtilisateurCourant = erreurHttp(401, chemin: '/users/me');
+        ..jetonStocke = 'jeton-valide'
+        ..erreurUtilisateurCourant = const NetworkFailure();
+
+      await cubit.restoreSession();
+
+      expect(depot.nbDeconnexions, 0);
+      expect(depot.jetonStocke, 'jeton-valide');
+    });
+
+    test('hors ligne avec l’utilisateur enregistré à la connexion : session rouverte (#15, #25)', () async {
+      depot
+        ..jetonStocke = 'jeton-valide'
+        ..utilisateurEnregistre = utilisateurPrestataire
+        ..erreurUtilisateurCourant = const NetworkFailure();
+
+      final etats = await etatsEmisPendant(cubit, cubit.restoreSession);
+
+      expect(etats, [AuthAuthenticated(user: utilisateurPrestataire, token: 'jeton-valide')]);
+      expect((cubit.state as AuthAuthenticated).user.role, UserRole.prestataire);
+    });
+
+    test('hors ligne sans utilisateur enregistré (connexion d’avant #15) : écran de connexion, jeton gardé',
+        () async {
+      depot
+        ..jetonStocke = 'jeton-valide'
+        ..erreurUtilisateurCourant = const NetworkFailure();
 
       final etats = await etatsEmisPendant(cubit, cubit.restoreSession);
 
       expect(etats, isEmpty);
-      expect(cubit.state, AuthInitial());
-      expect(depot.jetonStocke, isNull);
+      expect(depot.jetonStocke, 'jeton-valide');
     });
 
-    test(
-      'hors ligne : la session est conservée (le jeton n’est pas supprimé)',
-      () async {
+    for (final (cas, erreur) in <(String, Object)>[
+      ('erreur serveur (500)', const ServerFailure('Réponse HTTP 500')),
+      ('réponse de /users/me non décodable (#36)', TypeError()),
+    ]) {
+      test('$cas : session gardée en mode dégradé, jamais fermée', () async {
         depot
           ..jetonStocke = 'jeton-valide'
-          ..erreurUtilisateurCourant = erreurHorsLigne();
+          ..utilisateurEnregistre = utilisateurPrestataire
+          ..erreurUtilisateurCourant = erreur;
 
         await cubit.restoreSession();
 
+        expect(cubit.state, AuthAuthenticated(user: utilisateurPrestataire, token: 'jeton-valide'));
         expect(depot.nbDeconnexions, 0);
-        expect(depot.jetonStocke, 'jeton-valide');
-      },
-      skip: 'Bug connu #25 : toute erreur, réseau comprise, supprime le jeton.',
-    );
+      });
+    }
+
+    test('utilisateur enregistré illisible (stockage en panne) : écran de connexion, jeton gardé', () async {
+      depot
+        ..jetonStocke = 'jeton-valide'
+        ..erreurUtilisateurCourant = const NetworkFailure()
+        ..erreurUtilisateurEnregistre = StateError('Keystore');
+
+      await cubit.restoreSession();
+
+      expect(cubit.state, AuthInitial());
+      expect(depot.jetonStocke, 'jeton-valide');
+    });
+
+    test('pile réelle hors ligne : session rouverte avec l’utilisateur enregistré à la connexion', () async {
+      final stockage = <String, String>{};
+      FlutterSecureStorage.setMockInitialValues(stockage);
+      final adaptateur = FakeHttpClientAdapter()..repondre('POST', '/auth/login', corps: authResponseBackend());
+      final depotReel = AuthRepositoryImpl(
+        AuthRemoteDatasource(dioDeTest(adaptateur)),
+        const FlutterSecureStorage(),
+        donneesLocales: DonneesLocalesMemoire(),
+      );
+      final premier = _cubitSur(depotReel);
+      addTearDown(premier.close);
+      await premier.login(email: 'awa@example.com', password: 'mot-de-passe-test');
+
+      // Redémarrage de l'application, sans réseau.
+      adaptateur.couperReseau('GET', '/users/me');
+      final redemarre = _cubitSur(depotReel);
+      addTearDown(redemarre.close);
+      await redemarre.restoreSession();
+
+      final etat = redemarre.state as AuthAuthenticated;
+      expect(etat.token, 'jeton-serveur');
+      expect(etat.user.id, '6f1c2a9e-0000-4000-8000-000000000001');
+      expect(etat.user.role, UserRole.prestataire);
+    });
+
+    test('pile réelle, jeton refusé (401) : jeton, utilisateur et données locales effacés', () async {
+      final stockage = <String, String>{};
+      FlutterSecureStorage.setMockInitialValues(stockage);
+      final donnees = DonneesLocalesMemoire();
+      final adaptateur = FakeHttpClientAdapter()
+        ..repondre('POST', '/auth/login', corps: authResponseBackend())
+        ..repondre('GET', '/users/me', statut: 401, corps: {'status': 401, 'message': 'Jeton expiré'});
+      final depotReel =
+          AuthRepositoryImpl(AuthRemoteDatasource(dioDeTest(adaptateur)), const FlutterSecureStorage(), donneesLocales: donnees);
+      await depotReel.login(email: 'awa@example.com', password: 'mot-de-passe-test');
+      final redemarre = _cubitSur(depotReel);
+      addTearDown(redemarre.close);
+
+      await redemarre.restoreSession();
+
+      expect(redemarre.state, AuthInitial());
+      expect(stockage, isEmpty);
+      expect(donnees.journal.last, 'purgées');
+    });
 
     test(
       'jeton valide et réponse réelle de GET /users/me : la session est restaurée',
@@ -296,7 +398,7 @@ void main() {
         final cubitReel = _cubitSur(
           AuthRepositoryImpl(
             AuthRemoteDatasource(dioDeTest(adaptateur)),
-            const FlutterSecureStorage(),
+            const FlutterSecureStorage(), donneesLocales: DonneesLocalesMemoire(),
           ),
         );
         addTearDown(cubitReel.close);
