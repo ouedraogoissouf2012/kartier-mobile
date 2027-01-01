@@ -4,10 +4,20 @@ import 'package:flutter/material.dart';
 /// bouton plein (l'action principale), puis « Faire une demande ». Pleine largeur l'une sous
 /// l'autre : aucun libellé tronqué, même en texte agrandi.
 class BarreActionsProfil extends StatelessWidget {
-  const BarreActionsProfil({super.key, required this.onContacter, required this.onDemander});
+  const BarreActionsProfil({
+    super.key,
+    required this.onContacter,
+    required this.onDemander,
+    this.contactEnCours = false,
+  });
 
   final VoidCallback onContacter;
   final VoidCallback onDemander;
+
+  /// Une conversation est en cours d'ouverture (#21) : « Contacter » est inactif et montre une
+  /// progression, pour qu'un second appui n'ouvre rien de plus. « Faire une demande » reste
+  /// disponible.
+  final bool contactEnCours;
 
   @override
   Widget build(BuildContext context) {
@@ -24,8 +34,16 @@ class BarreActionsProfil extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             FilledButton.icon(
-              onPressed: onContacter,
-              icon: const Icon(Icons.chat_bubble_outline_rounded),
+              onPressed: contactEnCours ? null : onContacter,
+              icon: contactEnCours
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        semanticsLabel: 'Ouverture de la conversation',
+                      ),
+                    )
+                  : const Icon(Icons.chat_bubble_outline_rounded),
               label: const Text('Contacter'),
             ),
             const SizedBox(height: 8),

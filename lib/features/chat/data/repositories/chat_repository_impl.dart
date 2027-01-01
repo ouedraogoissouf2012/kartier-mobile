@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../../../core/hors_ligne/lecteur_avec_cache.dart';
 import '../../../../core/hors_ligne/lecture.dart';
@@ -9,6 +10,7 @@ import '../../domain/services/relais_envois.dart';
 import '../datasources/chat_remote_datasource.dart';
 import '../models/message_model.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/network/failure_depuis_dio.dart';
 
 class ChatRepositoryImpl implements ChatRepository {
   final ChatRemoteDatasource _remote;
@@ -35,15 +37,20 @@ class ChatRepositoryImpl implements ChatRepository {
         decoder: (json) => [for (final e in json as List) _mapConversation(e as Map<String, dynamic>)],
       );
 
+  /// `POST /chat/conversations` : le serveur crée la conversation la première fois, la retrouve
+  /// ensuite. Un échec de transport arrive en [Failure] typée (#21) : « Contacter » l'annonce selon sa
+  /// nature (hors ligne, refus, introuvable…), jamais d'après le texte d'une exception.
   @override
   Future<Conversation> openConversation({
     required String prestataireId,
     String? demandeId,
   }) async {
-    final data = await _remote.openConversation(
-      prestataireId: prestataireId,
-      demandeId: demandeId,
-    );
+    final Map<String, dynamic> data;
+    try {
+      data = await _remote.openConversation(prestataireId: prestataireId, demandeId: demandeId);
+    } on DioException catch (erreur) {
+      throw failureDepuisDio(erreur);
+    }
     return _mapConversation(data);
   }
 
@@ -107,7 +114,12 @@ class ChatRepositoryImpl implements ChatRepository {
       dernierMessage: dernierMsg != null
           ? MessageModel.fromJson(dernierMsg as Map<String, dynamic>).toDomain()
           : null,
-      createdAt: DateTime.parse(json['createdAt'] as String),
+      createdAt: switch (json['createdAt']) {
+        // Le serveur ne renvoie pas la date d'une conversation qu'il vient de créer (#21).
+        null => null,
+        final String date => DateTime.parse(date),
+        final autre => throw FormatException('createdAt illisible', autre),
+      },
     );
   }
 }

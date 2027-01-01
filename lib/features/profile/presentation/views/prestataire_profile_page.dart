@@ -7,6 +7,7 @@ import '../../../../core/hors_ligne/bandeau_hors_ligne.dart';
 import '../../../../core/hors_ligne/lecture.dart';
 import '../../../trust_score/presentation/viewmodels/trust_score_cubit.dart';
 import '../../../trust_score/presentation/widgets/section_trust_score.dart';
+import '../../../chat/presentation/viewmodels/ouverture_conversation_cubit.dart';
 import '../../domain/entities/prestataire_profile.dart';
 import '../viewmodels/profile_cubit.dart';
 import '../widgets/barre_actions_profil.dart';
@@ -21,7 +22,8 @@ import '../widgets/statistiques_prestataire.dart';
 /// et demandes reçues sur mon propre profil.
 ///
 /// Attend un [ProfileCubit] et un [TrustScoreCubit] fournis par l'appelant (routeur, onglet de
-/// l'accueil). Le Trust Score est lu à part : son échec n'empêche pas d'afficher le profil.
+/// l'accueil), et, sur un profil public, un [OuvertureConversationCubit] (« Contacter », #21). Le
+/// Trust Score est lu à part : son échec n'empêche pas d'afficher le profil.
 class PrestataireProfilePage extends StatefulWidget {
   final String prestataireId;
 
@@ -64,7 +66,17 @@ class _PrestataireProfilePageState extends State<PrestataireProfilePage> {
     if (trustScore.state is TrustScoreError) trustScore.recharger();
   }
 
-  void _contacter() => context.push('/chat/new', extra: widget.prestataireId);
+  /// « Contacter » (#21) : la conversation s'ouvre par-dessus le profil ; un échec est annoncé ici,
+  /// et le bouton redevient disponible.
+  Future<void> _contacter() async {
+    final resultat = await context.read<OuvertureConversationCubit>().contacter(widget.prestataireId);
+    if (!mounted) return;
+    if (resultat case OuvertureEchouee(:final message)) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
 
   void _demander(PrestataireProfile profil) => context.push('/demandes/creer', extra: {
         'prestataireId': widget.prestataireId,
@@ -99,9 +111,12 @@ class _PrestataireProfilePageState extends State<PrestataireProfilePage> {
           ? null
           : BlocBuilder<ProfileCubit, ProfileState>(
               builder: (context, etat) => etat is ProfileLoaded
-                  ? BarreActionsProfil(
-                      onContacter: _contacter,
-                      onDemander: () => _demander(etat.profile),
+                  ? BlocBuilder<OuvertureConversationCubit, OuvertureConversationState>(
+                      builder: (context, ouverture) => BarreActionsProfil(
+                        onContacter: _contacter,
+                        onDemander: () => _demander(etat.profile),
+                        contactEnCours: ouverture is OuvertureEnCours,
+                      ),
                     )
                   : const SizedBox.shrink(),
             ),
