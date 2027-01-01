@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../domain/entities/conversation.dart';
+import '../libelles_vocal.dart';
 
 class ConversationsPage extends StatelessWidget {
   final List<Conversation> conversations;
@@ -55,11 +56,30 @@ class ConversationsPage extends StatelessWidget {
           title: Text(interlocuteur,
               style: const TextStyle(fontWeight: FontWeight.w600)),
           subtitle: dernierMsg != null
-              ? Text(
-                  dernierMsg.contenu,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.grey),
+              ? Row(
+                  children: [
+                    if (dernierMsg.audio case final audio?) ...[
+                      // Message vocal (#13) : icône du micro et durée, plutôt que le texte de repli.
+                      const ExcludeSemantics(child: Icon(Icons.mic_none_rounded, size: 16, color: Colors.grey)),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          LibellesVocal.apercuConversation(audio.duree),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.grey),
+                        ),
+                      ),
+                    ] else
+                      Flexible(
+                        child: Text(
+                          dernierMsg.contenu,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.grey),
+                        ),
+                      ),
+                  ],
                 )
               : const Text('Nouvelle conversation',
                   style: TextStyle(color: Colors.grey, fontStyle: FontStyle.italic)),

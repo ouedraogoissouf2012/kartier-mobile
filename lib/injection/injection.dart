@@ -10,8 +10,19 @@ import '../features/auth/domain/usecases/login_usecase.dart';
 import '../features/auth/domain/usecases/register_usecase.dart';
 import '../features/auth/presentation/viewmodels/auth_cubit.dart';
 import '../features/chat/data/datasources/chat_remote_datasource.dart';
+import '../features/chat/data/datasources/message_vocal_remote_datasource.dart';
 import '../features/chat/data/repositories/chat_repository_impl.dart';
+import '../features/chat/data/repositories/message_vocal_repository_impl.dart';
+import '../features/chat/data/services/enregistreur_vocal_record.dart';
+import '../features/chat/data/services/fichiers_vocaux_cache.dart';
+import '../features/chat/data/services/lecteur_audio_audioplayers.dart';
+import '../features/chat/data/services/minuteur_systeme.dart';
 import '../features/chat/domain/repositories/chat_repository.dart';
+import '../features/chat/domain/repositories/message_vocal_repository.dart';
+import '../features/chat/domain/services/enregistreur_vocal.dart';
+import '../features/chat/domain/services/fichiers_vocaux.dart';
+import '../features/chat/domain/services/lecteur_audio.dart';
+import '../features/chat/domain/services/minuteur.dart';
 import '../features/kyc/data/datasources/kyc_remote_datasource.dart';
 import '../features/kyc/data/repositories/kyc_repository_impl.dart';
 import '../features/kyc/data/services/acquisition_photo_image_picker.dart';
@@ -83,6 +94,19 @@ Future<void> configureDependencies() async {
   getIt.registerFactory<ChatRepository>(
     () => ChatRepositoryImpl(getIt(), getIt()),
   );
+
+  // ── Messages vocaux du chat (#13) ─────────────────────────────────────────
+  getIt.registerSingleton<FichiersVocaux>(FichiersVocauxCache());
+  getIt.registerSingleton<Minuteur>(const MinuteurSysteme());
+  getIt.registerFactory<MessageVocalRemoteDatasource>(
+    () => MessageVocalRemoteDatasource(getIt<ApiClient>().dio),
+  );
+  getIt.registerFactory<MessageVocalRepository>(
+    () => MessageVocalRepositoryImpl(getIt()),
+  );
+  // Un enregistreur et un lecteur par conversation ouverte, libérés à sa fermeture.
+  getIt.registerFactory<EnregistreurVocal>(() => EnregistreurVocalRecord(getIt()));
+  getIt.registerFactory<LecteurAudio>(LecteurAudioAudioplayers.new);
 
   // ── Demandes ──────────────────────────────────────────────────────────────
   getIt.registerFactory<DemandeRemoteDatasource>(
