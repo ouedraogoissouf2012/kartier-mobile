@@ -38,7 +38,9 @@ import '../features/revue/data/repositories/revue_repository_impl.dart';
 import '../features/revue/domain/repositories/revue_repository.dart';
 import '../features/services/data/datasources/service_remote_datasource.dart';
 import '../features/services/data/repositories/service_repository_impl.dart';
+import '../features/services/data/services/localisation_geolocator.dart';
 import '../features/services/domain/repositories/service_repository.dart';
+import '../features/services/domain/services/localisation_appareil.dart';
 import '../features/services/domain/usecases/search_services_usecase.dart';
 import '../features/demandes/data/datasources/demande_remote_datasource.dart';
 import '../features/demandes/data/repositories/demande_repository_impl.dart';
@@ -86,6 +88,7 @@ Future<void> configureDependencies() async {
   getIt.registerFactory<SearchServicesUseCase>(
     () => SearchServicesUseCase(getIt()),
   );
+  getIt.registerSingleton<LocalisationAppareil>(const LocalisationGeolocator());
 
   // ── Chat ──────────────────────────────────────────────────────────────────
   getIt.registerFactory<ChatRemoteDatasource>(

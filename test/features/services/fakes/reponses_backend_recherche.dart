@@ -89,6 +89,17 @@ Map<String, dynamic> serviceTrouveAvecTrustScoreBackend(Object? trustScore) {
   };
 }
 
+/// [serviceTrouveNoteBackend] sous un autre identifiant, avec son propre score et sa distance :
+/// pour composer des listes dont l'ordre (celui du serveur) n'est ni celui des scores ni celui
+/// des distances.
+Map<String, dynamic> serviceTrouveBackend({
+  required String id,
+  required double scoreMatching,
+  required double distanceKm,
+  String titre = 'Réparation de fuite',
+}) =>
+    {...serviceTrouveNoteBackend(), 'id': id, 'scoreMatching': scoreMatching, 'distanceKm': distanceKm, 'titre': titre};
+
 /// Corps de POST /api/v1/services (`ServiceOffertResponse`) : les treize champs d'un service,
 /// sans score de matching ni détail.
 Map<String, dynamic> serviceOffertBackend() => serviceTrouveNoteBackend()
