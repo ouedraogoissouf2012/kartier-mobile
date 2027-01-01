@@ -12,6 +12,7 @@ import '../../../helpers/erreurs_reseau.dart';
 import '../../../helpers/etats_emis.dart';
 import '../fakes/envois_exemples.dart';
 import '../fakes/fake_chat_repository.dart';
+import '../fakes/fakes_vocal.dart' show messageVocalDeTest;
 
 /// Résumé lisible d'un état : identifiants des messages et drapeau d'envoi
 /// (une chaîne, car l'égalité des records compare les listes par identité).
@@ -351,5 +352,87 @@ void main() {
 
     depot.livrer(messageDeTest('m9'));
     await laisserFiler();
+  });
+
+  group('ajouterMessage (message vocal envoyé, #13)', () {
+    test('ajouté à la fin de la conversation', () async {
+      await chargerPuisViderLaFile();
+
+      final etats = await etatsEmisPendant(cubit, () async => cubit.ajouterMessage(messageVocalDeTest('m-vocal')));
+
+      expect(etats.map(_resume), ['m1,m2,m-vocal | envoi:false']);
+      expect((cubit.state as ChatLoaded).messages.last.estVocal, isTrue);
+    });
+
+    test('écho temps réel arrivé avant la réponse de l’envoi : aucun doublon', () async {
+      await chargerPuisViderLaFile();
+      depot.recevoir(messageVocalDeTest('m-vocal', auteurId: 'u-client-1'));
+      await Future<void>.delayed(Duration.zero);
+
+      final etats = await etatsEmisPendant(cubit, () async => cubit.ajouterMessage(messageVocalDeTest('m-vocal')));
+
+      expect(etats, isEmpty);
+      expect(_resume(cubit.state), 'm1,m2,m-vocal | envoi:false');
+    });
+
+    test('écho temps réel arrivé après : ignoré', () async {
+      await chargerPuisViderLaFile();
+      cubit.ajouterMessage(messageVocalDeTest('m-vocal'));
+
+      depot.recevoir(messageVocalDeTest('m-vocal', auteurId: 'u-client-1'));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(_resume(cubit.state), 'm1,m2,m-vocal | envoi:false');
+    });
+
+    test('part de l’état courant : un message reçu juste avant est conservé', () async {
+      await chargerPuisViderLaFile();
+      depot.recevoir(messageDeTest('m3'));
+      await Future<void>.delayed(Duration.zero);
+
+      cubit.ajouterMessage(messageVocalDeTest('m-vocal'));
+
+      expect(_resume(cubit.state), 'm1,m2,m3,m-vocal | envoi:false');
+    });
+
+    test('conversation pas encore chargée : ignoré', () async {
+      final etats = await etatsEmisPendant(cubit, () async => cubit.ajouterMessage(messageVocalDeTest('m-vocal')));
+
+      expect(etats, isEmpty);
+    });
+
+    test('page fermée : ignoré, sans erreur', () async {
+      await chargerPuisViderLaFile();
+      await cubit.close();
+
+      cubit.ajouterMessage(messageVocalDeTest('m-vocal'));
+    });
+  });
+
+  // Messages vocaux (#13) et file d'envoi hors ligne (#15) ensemble.
+  group('message vocal pendant qu’un texte attend dans la file', () {
+    test('vocal reçu en temps réel : affiché avant le texte, qui reste en attente', () async {
+      depot.publierFile([envoiDeTest('a', contenu: 'À demain')]);
+      await chargerPuisViderLaFile();
+
+      depot.recevoir(messageVocalDeTest('m-vocal'));
+      await laisserFiler();
+
+      expect(_resume(cubit.state), 'm1,m2,m-vocal,local:a | envoi:false');
+      final messages = (cubit.state as ChatLoaded).messages;
+      expect(messages[2].estVocal, isTrue);
+      expect((messages[3] as MessageEnAttente).contenu, 'À demain');
+    });
+
+    test('mon vocal au texte de repli identique à un texte non confirmé : le texte n’est pas confirmé', () async {
+      depot.publierFile([envoiDeTest('a', etat: EtatEnvoi.nonConfirme, contenu: 'Message vocal (0:12)')]);
+      await chargerPuisViderLaFile();
+
+      cubit.ajouterMessage(messageVocalDeTest('m-vocal', auteurId: 'u-client-1'));
+      await laisserFiler();
+
+      expect(_resume(cubit.state), 'm1,m2,m-vocal,local:a | envoi:false');
+      expect(depot.confirmations, isEmpty, reason: 'la file oublierait un texte jamais arrivé');
+    });
   });
 }

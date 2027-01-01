@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kartier_mobile/features/chat/domain/entities/audio_vocal.dart';
 import 'package:kartier_mobile/features/chat/domain/entities/envoi_message.dart';
 import 'package:kartier_mobile/features/chat/domain/entities/message.dart';
 import 'package:kartier_mobile/features/chat/domain/entities/message_en_attente.dart';
@@ -128,6 +129,34 @@ void main() {
 
       expect(f.confirmes, isEmpty);
     });
+
+    // Un message vocal (#13) porte dans `contenu` le texte de repli du serveur (« Message vocal (0:12) ») ;
+    // il ne part jamais par la file, qui n'envoie que du texte : il ne livre donc aucun envoi, même si
+    // l'utilisateur a écrit ce texte-là mot pour mot. Sinon la file oublierait un texte jamais arrivé.
+    for (final etat in [EtatEnvoi.enCours, EtatEnvoi.nonConfirme]) {
+      test('$etat + mon message VOCAL au texte de repli identique : pas une livraison', () {
+        const repli = 'Message vocal (0:12)';
+        final vocal = ChatMessage(
+          id: 'm9',
+          conversationId: 'conv-1',
+          auteurId: _moi,
+          auteurNom: 'Yao',
+          contenu: repli,
+          lu: false,
+          createdAt: DateTime(2026, 12, 26, 10),
+          audio: const AudioVocal(
+            duree: Duration(seconds: 12),
+            typeMime: 'audio/mp4',
+            chemin: '/api/v1/messages/audio/m9',
+          ),
+        );
+
+        final f = fusion([vocal], [envoiDeTest('a', etat: etat, contenu: repli)]);
+
+        expect(_ids(f), ['m9', 'local:a']);
+        expect(f.confirmes, isEmpty);
+      });
+    }
   });
 
   test('réseau indisponible : seuls les envois à faire sont « en attente du réseau »', () {

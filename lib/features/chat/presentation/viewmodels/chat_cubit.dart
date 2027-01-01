@@ -173,6 +173,12 @@ class ChatCubit extends Cubit<ChatState> {
     }
   }
 
+  /// Ajoute un message que l'utilisateur vient d'envoyer par un autre canal que [sendMessage] (message
+  /// vocal, #13). Même chemin qu'un message du serveur ([_integrer]) : sans effet s'il est déjà affiché
+  /// (écho temps réel arrivé avant la réponse de l'envoi) ou si la conversation n'est pas chargée, et
+  /// fusionné avec la file d'envoi hors ligne (#15) comme tout message du serveur.
+  void ajouterMessage(ChatMessage message) => _integrer(message);
+
   /// Renvoie un message non confirmé : l'utilisateur, conversation relue, accepte le risque de
   /// doublon.
   Future<void> renvoyer(String idLocal) => _agir(() => _repository.renvoyer(idLocal));

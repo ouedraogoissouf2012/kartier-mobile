@@ -24,7 +24,9 @@ class ConversationFusionnee {
 /// ([EnvoiMessage.dejaVus]) et ne livre pas déjà un envoi plus ancien. Il n'est alors plus affiché en
 /// attente : la conversation ne montre jamais un message deux fois. Un envoi [EtatEnvoi.aEnvoyer]
 /// ou [EtatEnvoi.refuse] n'est jamais rapproché : il n'a pas atteint le serveur (ou l'utilisateur a
-/// choisi de le renvoyer).
+/// choisi de le renvoyer). Un message vocal ne livre jamais un envoi : la file n'envoie que du texte,
+/// et le `contenu` d'un vocal n'est que le texte de repli du serveur (« Message vocal (0:12) »), qu'un
+/// texte écrit mot pour mot ne doit pas croire arrivé.
 ///
 /// Limite connue : un message identique écrit au même moment depuis un autre appareil peut être
 /// pris pour la livraison ; le texte, lui, est bien arrivé.
@@ -43,6 +45,7 @@ ConversationFusionnee fusionnerConversation({
     if (envoi.etat == EtatEnvoi.enCours || envoi.etat == EtatEnvoi.nonConfirme) {
       final livraison = serveur.where((m) =>
           m is! MessageEnAttente &&
+          !m.estVocal &&
           m.auteurId == moi &&
           m.contenu == envoi.contenu &&
           !envoi.dejaVus.contains(m.id) &&

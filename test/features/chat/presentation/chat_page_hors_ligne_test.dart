@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:kartier_mobile/core/hors_ligne/lecture.dart';
 import 'package:kartier_mobile/features/chat/domain/entities/envoi_message.dart';
+import 'package:kartier_mobile/features/chat/presentation/libelles_vocal.dart';
 import 'package:kartier_mobile/features/chat/presentation/viewmodels/chat_cubit.dart';
-import 'package:kartier_mobile/features/chat/presentation/views/chat_page.dart';
-import 'package:kartier_mobile/main.dart';
 
 import '../fakes/envois_exemples.dart';
 import '../fakes/fake_chat_repository.dart';
+import 'montage_chat_page.dart';
 
 // Écran d'une conversation hors ligne (#15). Chaque test est borné : `flutter test --timeout` ne
 // borne pas un testWidgets bloqué (délai par défaut du binding : 10 min).
@@ -22,16 +21,22 @@ void main() {
 
   setUp(() => depot = FakeChatRepository()..historique = [messageDeTest('m1', contenu: 'Bonjour')]);
 
+  /// L'écran sous ses trois cubits : la conversation (sur [depot]) et, depuis les messages vocaux (#13),
+  /// l'enregistrement et l'écoute, ici au repos.
+  Widget ecran(ChatCubit cubit, {TransitionBuilder? builder}) {
+    final vocal = cubitsVocauxAuRepos();
+    return ecranDeConversation(
+      chat: cubit,
+      enregistrement: vocal.enregistrement,
+      lecture: vocal.lecture,
+      builder: builder,
+    );
+  }
+
   Future<ChatCubit> ouvrir(WidgetTester tester) async {
     final cubit = ChatCubit(repository: depot, conversationId: 'conv-1', currentUserId: 'u-client-1');
     addTearDown(cubit.close);
-    await tester.pumpWidget(MaterialApp(
-      theme: buildTheme(),
-      home: BlocProvider.value(
-        value: cubit,
-        child: const ChatPage(conversationId: 'conv-1', interlocuteurNom: 'Awa Koné', currentUserId: 'u-client-1'),
-      ),
-    ));
+    await tester.pumpWidget(ecran(cubit));
     await tester.pumpAndSettle();
     return cubit;
   }
@@ -58,7 +63,9 @@ void main() {
       await ouvrir(tester);
 
       await tester.enterText(find.byType(TextField), 'À demain');
-      await tester.tap(find.byIcon(Icons.send_rounded));
+      // La zone de saisie (#13) montre le bouton d'envoi, à la place du micro, dès qu'un texte est saisi.
+      await tester.pump();
+      await tester.tap(find.byTooltip(LibellesVocal.envoyerTexte));
       await tester.pumpAndSettle();
 
       expect(depot.envois, [(conversationId: 'conv-1', contenu: 'À demain')]);
@@ -111,15 +118,11 @@ void main() {
       depot.publierFile([envoiDeTest('a', etat: EtatEnvoi.nonConfirme)]);
       final cubit = ChatCubit(repository: depot, conversationId: 'conv-1', currentUserId: 'u-client-1');
       addTearDown(cubit.close);
-      await tester.pumpWidget(MaterialApp(
-        theme: buildTheme(),
+      await tester.pumpWidget(ecran(
+        cubit,
         builder: (context, enfant) => MediaQuery(
           data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(2)),
           child: enfant!,
-        ),
-        home: BlocProvider.value(
-          value: cubit,
-          child: const ChatPage(conversationId: 'conv-1', interlocuteurNom: 'Awa Koné', currentUserId: 'u-client-1'),
         ),
       ));
       await tester.pumpAndSettle();

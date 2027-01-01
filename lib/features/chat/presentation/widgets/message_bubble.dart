@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../domain/entities/message.dart';
 import '../../domain/entities/message_en_attente.dart';
+import '../viewmodels/lecture_vocale_cubit.dart';
+import 'lecteur_vocal.dart';
 import 'statut_envoi.dart';
 
 class MessageBubble extends StatelessWidget {
@@ -9,6 +11,9 @@ class MessageBubble extends StatelessWidget {
   final bool isMine;
 
   const MessageBubble({super.key, required this.message, required this.isMine});
+
+  /// Largeur du lecteur d'un message vocal dans sa bulle.
+  static const largeurLecteur = 232.0;
 
   @override
   Widget build(BuildContext context) {
@@ -65,15 +70,25 @@ class MessageBubble extends StatelessWidget {
                         color: theme.colorScheme.primary,
                       ),
                     ),
-                  Text(
-                    message.contenu,
-                    style: TextStyle(
-                      color: isMine
-                          ? theme.colorScheme.onPrimary
-                          : theme.colorScheme.onSurfaceVariant,
-                      fontSize: 15,
+                  if (message.estVocal)
+                    // Message vocal (#13) : un lecteur à la place du texte de repli du serveur.
+                    SizedBox(
+                      width: largeurLecteur,
+                      child: LecteurVocal(
+                        source: SourceMessage.depuis(message),
+                        couleur: isMine ? theme.colorScheme.onPrimary : theme.colorScheme.onSurfaceVariant,
+                      ),
+                    )
+                  else
+                    Text(
+                      message.contenu,
+                      style: TextStyle(
+                        color: isMine
+                            ? theme.colorScheme.onPrimary
+                            : theme.colorScheme.onSurfaceVariant,
+                        fontSize: 15,
+                      ),
                     ),
-                  ),
                   const SizedBox(height: 4),
                   // Message pas encore confirmé par le serveur (#15) : son état d'envoi à la place de
                   // l'heure.

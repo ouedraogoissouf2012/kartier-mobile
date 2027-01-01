@@ -8,6 +8,7 @@ import 'package:kartier_mobile/features/chat/data/datasources/chat_remote_dataso
 import 'package:kartier_mobile/features/chat/data/models/message_model.dart';
 import 'package:kartier_mobile/features/chat/data/repositories/chat_repository_impl.dart';
 import 'package:kartier_mobile/features/chat/data/services/expediteur_messages_http.dart';
+import 'package:kartier_mobile/features/chat/domain/entities/audio_vocal.dart';
 import 'package:kartier_mobile/features/chat/domain/entities/envoi_message.dart';
 import 'package:kartier_mobile/features/chat/domain/entities/etat_file_envois.dart';
 import 'package:kartier_mobile/features/chat/domain/entities/message.dart';
@@ -248,6 +249,38 @@ void main() {
       await expectLater(depot.getMessages('conv-2'), throwsA(isA<NetworkFailure>()));
       await expectLater(depot.getMessages('conv-1', page: 1), throwsA(isA<NetworkFailure>()));
       expect(cache.entrees.keys, [ChatRepositoryImpl.cleMessages('conv-1', 0)]);
+    });
+
+    test('hors ligne : un message vocal de la copie garde son enregistrement (#13, #15)', () async {
+      adaptateur.repondre('GET', '/chat/conversations/conv-1/messages', corps: [
+        _messageBackend('m1'),
+        _messageBackend('m2',
+            contenu: 'Message vocal (0:12)',
+            type: 'AUDIO',
+            audio: {
+              'dureeMs': 12340,
+              'format': 'M4A',
+              'typeMime': 'audio/mp4',
+              'url': '/api/v1/messages/audio/m2',
+            }),
+      ]);
+      await depot.getMessages('conv-1');
+      adaptateur.couperReseau('GET', '/chat/conversations/conv-1/messages');
+
+      final lecture = await depot.getMessages('conv-1');
+
+      expect(lecture.depuisLeCache, isTrue);
+      expect(lecture.donnees.first.estVocal, isFalse);
+      final vocal = lecture.donnees.last;
+      expect(vocal.contenu, 'Message vocal (0:12)');
+      expect(
+        vocal.audio,
+        const AudioVocal(
+          duree: Duration(milliseconds: 12340),
+          typeMime: 'audio/mp4',
+          chemin: '/api/v1/messages/audio/m2',
+        ),
+      );
     });
   });
 
