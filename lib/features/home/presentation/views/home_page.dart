@@ -16,6 +16,7 @@ import '../../../notifications/presentation/widgets/bouton_notifications.dart';
 import '../../../profile/domain/repositories/profile_repository.dart';
 import '../../../profile/presentation/viewmodels/profile_cubit.dart';
 import '../../../profile/presentation/views/prestataire_profile_page.dart';
+import '../../../services/domain/services/localisation_appareil.dart';
 import '../../../services/domain/usecases/search_services_usecase.dart';
 import '../../../services/presentation/viewmodels/search_cubit.dart';
 import '../../../services/presentation/views/search_page.dart';
@@ -172,7 +173,7 @@ class _HomePageScaffold extends StatelessWidget {
           index: currentIndex,
           children: [
             BlocProvider(
-              create: (_) => SearchCubit(getIt<SearchServicesUseCase>()),
+              create: (_) => SearchCubit(getIt<SearchServicesUseCase>(), getIt<LocalisationAppareil>()),
               child: const SearchPage(),
             ),
             BlocProvider(
